@@ -36,3 +36,28 @@ describe("timeline fields (v0.9.2)", () => {
 		expect(keys(template)).toHaveLength(TIMELINE_FIELD_LINES.length);
 	});
 });
+
+describe("the note's name is not written into its text (v1.1.0)", () => {
+	const type = { id: "event", tr: "Olay", en: "Event", icon: "⚡", folder: "", template: "", timeline: true, fields: [] };
+
+	it("a new template has no title heading: the banner and Obsidian already show the name", async () => {
+		const { buildTemplate } = await import("../src/setup/defaults");
+		expect(buildTemplate(type, "en")).not.toMatch(/^#\s/m);
+		expect(buildTemplate(type, "tr")).not.toMatch(/^#\s/m);
+	});
+
+	it("a note made without a template, or from a promoted draft, gets no heading either", async () => {
+		const { buildNoteContent } = await import("../src/noteFactory");
+		const plain = await buildNoteContent({} as never, "Templates", { type, title: "Storm", icon: "", iconType: "emoji" });
+		expect(plain).not.toMatch(/^# Storm/m);
+		const promoted = await buildNoteContent({} as never, "Templates", {
+			type,
+			title: "Storm",
+			icon: "",
+			iconType: "emoji",
+			body: "The sea rises.",
+		});
+		expect(promoted).not.toMatch(/^# Storm/m);
+		expect(promoted).toMatch(/The sea rises\.$/);
+	});
+});

@@ -8,6 +8,8 @@ export interface LoreSettings {
 	templatesFolder: string;
 	versionSetsFile: string;
 	exportFolder: string;
+	/** The note that explains this vault to AI agents; empty puts it next to the type registry. */
+	aiGuideFile: string;
 	showEarthTime: boolean;
 	minimapPinned: boolean;
 	minimapMode: "wide" | "near";
@@ -38,6 +40,7 @@ export const DEFAULT_SETTINGS: LoreSettings = {
 	templatesFolder: "Templates",
 	versionSetsFile: "System/Version sets.md",
 	exportFolder: "Exports",
+	aiGuideFile: "",
 	showEarthTime: true,
 	minimapPinned: false,
 	minimapMode: "near",

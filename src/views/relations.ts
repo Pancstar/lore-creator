@@ -12,6 +12,7 @@ import {
 	relationIndex,
 } from "../relations";
 import { isTemplate } from "../scope";
+import { shortenToWidth } from "../textWidth";
 
 export const VIEW_TYPE_RELATIONS = "plc-relations";
 
@@ -46,7 +47,8 @@ function boxEdge(dx: number, dy: number): number {
 	return Math.min(1, scale);
 }
 
-const shorten = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+// By on-screen width, so a wide (CJK) or emoji name fits its box as a Latin one does.
+const shorten = (text: string, max: number) => shortenToWidth(text, max);
 
 /**
  * What a note is connected to: the open note in the middle, the notes its
@@ -60,6 +62,8 @@ export class RelationsView extends ItemView {
 	private locked = false;
 	/** The last note opened anywhere, for when the view is unlocked again. */
 	private lastOpened: TFile | null = null;
+	/** A note opened before Obsidian had read it, followed once it has. */
+	private awaiting: string | null = null;
 	/** Something changed while the view was out of sight; draw when it is shown. */
 	private stale = true;
 	private markerId = `plc-rel-arrow-${++viewCount}`;
@@ -114,6 +118,11 @@ export class RelationsView extends ItemView {
 				this.app.workspace.requestSaveLayout();
 			}),
 		);
+		this.registerEvent(
+			this.app.metadataCache.on("changed", (file) => {
+				if (file.path === this.awaiting) this.follow(file);
+			}),
+		);
 		// Brought forward after changes it skipped while hidden.
 		this.registerEvent(
 			this.app.workspace.on("active-leaf-change", () => {
@@ -131,8 +140,16 @@ export class RelationsView extends ItemView {
 
 	/** Moves the centre to the note just opened, unless locked or not a lore note. */
 	private follow(file: TFile | null) {
+		this.awaiting = null;
 		if (this.locked || !file || file.extension !== "md" || file.path === this.centerPath || isTemplate(file)) return;
-		const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter;
+		const cache = this.app.metadataCache.getFileCache(file);
+		// A note Obsidian has not read yet (just made, or just synced) is
+		// followed once its properties are known.
+		if (!cache) {
+			this.awaiting = file.path;
+			return;
+		}
+		const frontmatter = cache.frontmatter;
 		if (!frontmatter?.type || frontmatter["version-of"]) return;
 		this.centerPath = file.path;
 		this.render();
@@ -335,16 +352,22 @@ export class RelationsView extends ItemView {
 		for (const node of nodes) {
 			const at = positions.get(node.file.path);
 			if (!at) continue;
-			const typeId: unknown = this.app.metadataCache.getFileCache(node.file)?.frontmatter?.type;
+			const frontmatter = this.app.metadataCache.getFileCache(node.file)?.frontmatter;
+			const typeId: unknown = frontmatter?.type;
 			const type = this.plugin.types.byId(typeof typeId === "string" ? typeId : undefined);
 			const color = type ? typeOrder.indexOf(type.id) % COLORS : 0;
-			const icon = type?.icon && !/^[a-z0-9-]+$/.test(type.icon) ? `${type.icon} ` : "";
+			// The note's own emoji, as on the banner and the timeline; else its type's.
+			// Lucide names cannot be drawn as text, so those fall through.
+			const emoji = (value: unknown) =>
+				typeof value === "string" && value.trim() && !/^[a-z0-9-]+$/.test(value.trim()) ? value.trim() : "";
+			const own = frontmatter?.["icon-type"] === "lucide" ? "" : emoji(frontmatter?.icon);
+			const shown = own || emoji(type?.icon);
+			const icon = shown ? `${shown} ` : "";
 			const group = svgEl("g", {
 				class: `plc-rel-node is-c${color}${node.depth === 0 ? " is-center" : ""}`,
 				transform: `translate(${at.x - NODE_WIDTH / 2} ${at.y - NODE_HEIGHT / 2})`,
 				tabindex: 0,
 				role: "button",
-				"aria-label": node.file.basename,
 			});
 			group.appendChild(svgEl("rect", { width: NODE_WIDTH, height: NODE_HEIGHT, rx: 6 }));
 			const text = svgEl("text", { x: NODE_WIDTH / 2, y: NODE_HEIGHT / 2 + 4 });
@@ -377,7 +400,8 @@ export class RelationsView extends ItemView {
 		let pressTimer: number | null = null;
 		let pressed = false;
 		el.addEventListener("pointerdown", (event) => {
-			if (event.pointerType !== "touch") return;
+			// A finger or a pen holds to open; a mouse has its own click.
+			if (event.pointerType === "mouse") return;
 			pressed = false;
 			pressTimer = window.setTimeout(() => {
 				pressed = true;

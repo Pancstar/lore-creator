@@ -1,4 +1,5 @@
 import type { FlowDefinition, TimelineEdge, TimelineGraph, TimelineNode } from "./model";
+import { textWidth } from "../textWidth";
 
 export const NODE_HEIGHT = 36;
 export const MIN_NODE_WIDTH = 140;
@@ -76,7 +77,7 @@ export interface LayoutOptions {
 
 function estimateWidth(node: TimelineNode): number {
 	const iconSpace = node.icon ? ICON_WIDTH : 0;
-	return Math.max(MIN_NODE_WIDTH, node.title.length * CHAR_WIDTH + iconSpace + BOX_PADDING * 2);
+	return Math.max(MIN_NODE_WIDTH, textWidth(node.title) * CHAR_WIDTH + iconSpace + BOX_PADDING * 2);
 }
 
 

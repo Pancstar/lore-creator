@@ -1585,3 +1585,13 @@ button.plc-badge-version:hover {
 	gap: var(--size-2-2);
 	margin-top: var(--size-2-3);
 }
+
+/* A note being rendered for an export: in the page so diagrams can measure, never seen. */
+.plc-export-render {
+	position: fixed;
+	left: -10000px;
+	top: 0;
+	width: 800px;
+	visibility: hidden;
+	pointer-events: none;
+}

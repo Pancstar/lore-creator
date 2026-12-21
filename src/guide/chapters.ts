@@ -213,7 +213,7 @@ export interface FaqEntry {
 }
 
 /** Questions are i18n keys; `guide.faq.<n>.q` / `.a`. */
-export const FAQ: FaqEntry[] = Array.from({ length: 14 }, (_, i) => ({
+export const FAQ: FaqEntry[] = Array.from({ length: 15 }, (_, i) => ({
 	q: `guide.faq.${i + 1}.q`,
 	a: `guide.faq.${i + 1}.a`,
 }));

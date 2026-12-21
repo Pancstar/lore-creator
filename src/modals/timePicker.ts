@@ -266,11 +266,16 @@ export class TimePickerModal extends Modal {
 			return false;
 		}
 
+		// With no name and no unit, the plugin's own label would only repeat
+		// the number the banner shows anyway, and would not follow a later
+		// change of the time system: it is left unwritten.
+		const bare = !this.labelTouched && !timeSystem.timeName.trim() && !timeSystem.timeUnit.trim();
+
 		this.onSubmit({
 			time: start,
 			timeEnd: end,
 			precision: this.precision,
-			label: this.label,
+			label: bare ? "" : this.label,
 			uncertain: this.uncertain,
 		});
 		this.close();

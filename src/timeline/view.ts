@@ -32,6 +32,8 @@ import { applyLang } from "../i18n";
 export const VIEW_TYPE_TIMELINE = "plc-timeline";
 
 const MIN_ZOOM = 0.2;
+/** Below this the box titles are too small to read. */
+const READABLE_ZOOM = 0.75;
 const MAX_ZOOM = 4;
 const MIN_DENSITY = 0.1;
 const MAX_DENSITY = 20;
@@ -280,7 +282,8 @@ export class TimelineView extends ItemView {
 		this.renderDivergence(definitions);
 		this.renderCanvas(definitions);
 		if (arrived) {
-			this.fitToView();
+			// Arriving shows a readable start; the fit button shows it all.
+			this.fitToView(READABLE_ZOOM);
 			this.app.workspace.requestSaveLayout();
 		}
 	}
@@ -637,6 +640,8 @@ export class TimelineView extends ItemView {
 		if (!entry) return;
 		const rect = this.canvasEl.getBoundingClientRect();
 		if (rect.width === 0 || rect.height === 0) return;
+		// A note being shown should be readable, however far out the view was.
+		this.zoom = Math.max(this.zoom, READABLE_ZOOM);
 		this.panX = rect.width / 2 - (entry.x + entry.width / 2) * this.zoom;
 		this.panY = rect.height / 2 - (entry.y + entry.height / 2) * this.zoom;
 		this.applyTransform();
@@ -1055,10 +1060,11 @@ export class TimelineView extends ItemView {
 		const lines = [node.title, timeText, t(`status.${node.status}`), versioned ? t("timeline.hasVersions") : ""].filter(
 			(line) => line.length > 0,
 		);
+		// The title names the box for screen readers too. No aria-label: Obsidian
+		// shows its own tooltip for one, and that code fails on SVG elements.
 		const title = svgEl("title");
 		title.textContent = lines.join("\n");
 		group.appendChild(title);
-		group.setAttribute("aria-label", lines.join(", "));
 
 		group.addEventListener("click", (event) => {
 			// Releasing a pan or a reposition over a node should not open it.
@@ -1353,7 +1359,11 @@ export class TimelineView extends ItemView {
 		drag.group.removeClass("is-dragging");
 		drag.guide?.remove();
 
-		if (!drag.moved || drag.cancelled || drag.time === null) {
+		// A press that never moved is a click: the boxes are where they were, and
+		// redrawing now would remove the box before its click event arrives.
+		if (!drag.moved) return;
+
+		if (drag.cancelled || drag.time === null) {
 			// Nothing committed, so put the boxes back where the layout had them.
 			this.render();
 			return;
@@ -1702,14 +1712,15 @@ export class TimelineView extends ItemView {
 		this.panY = 0;
 	}
 
-	private fitToView() {
+	/** Fits the whole timeline, but never below `floor`: then the start shows and the rest scrolls. */
+	private fitToView(floor = MIN_ZOOM) {
 		if (!this.layout) return;
 		const rect = this.canvasEl.getBoundingClientRect();
 		if (rect.width === 0 || rect.height === 0) return;
 
 		const scaleX = rect.width / (this.layout.width + 40);
 		const scaleY = rect.height / (this.layout.height + 40);
-		this.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.min(scaleX, scaleY)));
+		this.zoom = Math.min(MAX_ZOOM, Math.max(floor, MIN_ZOOM, Math.min(scaleX, scaleY)));
 		this.panX = 20;
 		this.panY = 20;
 		this.applyTransform();

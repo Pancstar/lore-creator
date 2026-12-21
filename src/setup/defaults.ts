@@ -380,7 +380,9 @@ export function buildTemplate(type: TypeDefinition, lang: Lang): string {
 		lines.push("laws: []", "breaks-law: []");
 	}
 
-	lines.push("---", "", `# ${lang === "tr" ? "Başlık" : "Title"}`, "");
+	// No title heading: the banner and Obsidian's own title already show the
+	// note's name, and a third copy only pushes the text down.
+	lines.push("---", "");
 	return lines.join("\n");
 }
 

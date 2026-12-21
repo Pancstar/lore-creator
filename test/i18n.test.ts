@@ -77,3 +77,35 @@ describe("applyContentLang (review)", () => {
 		expect(attrs.lang).toBe("tr");
 	});
 });
+
+describe("I18n.t plurals", () => {
+	const make = async () => {
+		const { I18n } = await import("../src/i18n");
+		return new I18n() as unknown as { table: Record<string, string>; t: (k: string, ...a: string[]) => string };
+	};
+
+	it("picks the singular for exactly one and the plural otherwise", async () => {
+		const i18n = await make();
+		i18n.table = { x: "{0} {0:note carries|notes carry} a label" };
+		expect(i18n.t("x", "1")).toBe("1 note carries a label");
+		expect(i18n.t("x", "0")).toBe("0 notes carry a label");
+		expect(i18n.t("x", "12")).toBe("12 notes carry a label");
+	});
+
+	it("reads the count from the named argument and leaves a missing one as written", async () => {
+		const i18n = await make();
+		i18n.table = { x: "{0} gets {1} {1:page|pages}", y: "{3:a|b}" };
+		expect(i18n.t("x", "Mira", "1")).toBe("Mira gets 1 page");
+		expect(i18n.t("y")).toBe("{3:a|b}");
+	});
+
+	it("only English uses plural forms; every Turkish text reads the same for any count", async () => {
+		const { en, tr } = await import("../src/i18n");
+		const plural = /\{\d+:[^{}|]*\|[^{}]*\}/;
+		expect(Object.values(tr).some((text) => plural.test(text))).toBe(false);
+		expect(Object.values(en).some((text) => plural.test(text))).toBe(true);
+		// No English count is left saying "1 notes".
+		const counted = /\{(\d+)\} (?:[a-z]+ )?(?:notes|pages|files|versions)\b/;
+		expect(Object.entries(en).filter(([, text]) => counted.test(text)).map(([key]) => key)).toEqual([]);
+	});
+});

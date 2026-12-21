@@ -65,6 +65,19 @@ export function countLabels(labels: AutoLabel[]): { notes: number; archives: num
 	return { notes: labels.length - archives, archives };
 }
 
+/**
+ * The question's text: how many notes the author sees, then the archived
+ * versions apart; only the archive when no visible note is affected.
+ */
+export function labelQuestion(
+	counts: { notes: number; archives: number },
+	t: (key: string, ...args: string[]) => string,
+): string {
+	if (counts.notes === 0 && counts.archives > 0) return t("time.labels.bodyArchived", String(counts.archives));
+	const body = t("time.labels.body", String(counts.notes));
+	return counts.archives > 0 ? `${body} ${t("time.labels.archives", String(counts.archives))}` : body;
+}
+
 export interface RelabelResult {
 	updated: number;
 	failed: TFile | null;

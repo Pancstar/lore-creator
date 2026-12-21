@@ -6,6 +6,8 @@ import { SetupModal } from "./setup/wizard";
 import { openTimeSystemEditor } from "./modals/timeSystem";
 import { offerRelabel } from "./modals/relabel";
 import { TimeNameEdits } from "./timeNameEdits";
+import { aiGuidePath } from "./aiGuide";
+import { AiGuideModal } from "./aiGuideWriter";
 
 // Kept here as before for callers; the data lives in settingsData so tests can reach it.
 export { DEFAULT_SETTINGS };
@@ -19,6 +21,7 @@ const PATH_FIELDS = [
 	"templatesFolder",
 	"versionSetsFile",
 	"exportFolder",
+	"aiGuideFile",
 ] as const;
 type PathField = (typeof PATH_FIELDS)[number];
 
@@ -143,6 +146,15 @@ export class LoreSettingTab extends PluginSettingTab {
 						control: { type: "text", key: "path:exportFolder", placeholder: DEFAULT_SETTINGS.exportFolder },
 					},
 					{
+						name: t("settings.aiGuideFile"),
+						desc: t("settings.aiGuideFile.desc"),
+						control: {
+							type: "text",
+							key: "path:aiGuideFile",
+							placeholder: aiGuidePath("", this.plugin.settings.registryFile),
+						},
+					},
+					{
 						name: t("setup.run"),
 						desc: t("setup.run.desc"),
 						action: () => new SetupModal(this.app, this.plugin).open(),
@@ -205,6 +217,11 @@ export class LoreSettingTab extends PluginSettingTab {
 						name: t("settings.openGuide"),
 						desc: t("settings.openGuide.desc"),
 						action: () => void this.plugin.openGuide(),
+					},
+					{
+						name: t("settings.aiGuide"),
+						desc: t("settings.aiGuide.desc"),
+						action: () => new AiGuideModal(this.app, this.plugin).open(),
 					},
 				],
 			},

@@ -33,6 +33,7 @@ import { TimelineModel } from "./timeline/model";
 import { invalidateRelations } from "./relations";
 import { openTimeSystemEditor } from "./modals/timeSystem";
 import { setTemplatesFolder } from "./scope";
+import { AiGuideKeeper, AiGuideModal } from "./aiGuideWriter";
 
 export default class LorePlugin extends Plugin {
 	settings: LoreSettings = { ...DEFAULT_SETTINGS };
@@ -43,6 +44,7 @@ export default class LorePlugin extends Plugin {
 	navigator!: Navigator;
 	versions!: VersionStore;
 	versionSets!: VersionSetStore;
+	aiGuide!: AiGuideKeeper;
 
 	/**
 	 * Autosave fires metadata events on nearly every keystroke. Caches are
@@ -68,6 +70,7 @@ export default class LorePlugin extends Plugin {
 		this.versionSets = new VersionSetStore(this.app, this.versions, this.settings.versionSetsFile, () => this.language);
 		this.banner = new Banner(this);
 		this.navigator = new Navigator(this);
+		this.aiGuide = new AiGuideKeeper(this);
 		this.applyLanguage();
 		this.viewLanguage = this.i18n.current;
 
@@ -132,6 +135,12 @@ export default class LorePlugin extends Plugin {
 			id: "export-universe",
 			name: this.i18n.t("command.export"),
 			callback: () => new ExportModal(this.app, this).open(),
+		});
+
+		this.addCommand({
+			id: "write-ai-guide",
+			name: this.i18n.t("command.aiGuide"),
+			callback: () => new AiGuideModal(this.app, this).open(),
 		});
 
 		this.addCommand({
@@ -220,6 +229,7 @@ export default class LorePlugin extends Plugin {
 
 	onunload() {
 		this.scheduleRefresh.cancel();
+		this.aiGuide?.cancel();
 		this.banner?.removeAll();
 		this.navigator?.removeAll();
 	}
@@ -326,12 +336,15 @@ export default class LorePlugin extends Plugin {
 		// neighbours point at, so every open note is redecorated too.
 		this.invalidateIndexes();
 		this.scheduleRefresh();
+		this.aiGuide.noteChanged(file);
 	}
 
 	private onVaultStructureChanged(file: TAbstractFile) {
 		if (file instanceof TFile && this.types.isRegistryFile(file)) this.types.invalidate();
 		this.invalidateIndexes();
 		this.scheduleRefresh();
+		// A timeline note renamed or deleted leaves the guide's list.
+		this.aiGuide.schedule();
 	}
 
 	/** Drops every vault-wide cache; the next read rebuilds each in one pass. */
@@ -361,6 +374,7 @@ export default class LorePlugin extends Plugin {
 		this.applyLanguage();
 		this.refreshViews();
 		this.decorateNotes();
+		this.aiGuide.schedule();
 	}
 
 	private applyLanguage() {
@@ -383,6 +397,7 @@ export default class LorePlugin extends Plugin {
 				// Obsidian only rewrites a tab's title when its view state is set;
 				// handing the view its own state back keeps it, and its place, as is.
 				if (languageChanged) {
+					if (leaf.isDeferred && this.retitleDeferred(leaf, this.i18n.t(definition.titleKey))) continue;
 					void leaf.setViewState(leaf.getViewState());
 					// The title above the view is written once, when the view loads.
 					view.containerEl.querySelector(".view-header-title")?.setText(view.getDisplayText());
@@ -400,6 +415,21 @@ export default class LorePlugin extends Plugin {
 			}
 		}
 		this.refreshTimelines();
+	}
+
+	/**
+	 * A background tab Obsidian has not loaded yet keeps its title in a
+	 * placeholder view. Rewriting that title, and the tab's header, renames
+	 * the tab without loading the view. Neither is in the plugin API, so both
+	 * are checked first; false sends the caller the long way (loading the tab).
+	 */
+	private retitleDeferred(leaf: WorkspaceLeaf, title: string): boolean {
+		const placeholder = leaf.view as unknown as { title?: unknown };
+		const header = leaf as unknown as { updateHeader?: unknown };
+		if (typeof placeholder.title !== "string" || typeof header.updateHeader !== "function") return false;
+		placeholder.title = title;
+		(header.updateHeader as () => void).call(leaf);
+		return true;
 	}
 
 	private refreshTimelines() {

@@ -19,8 +19,12 @@ function frame(parent: HTMLElement, width: number, height: number, label: string
 		viewBox: `0 0 ${width} ${height}`,
 		class: "plc-guide-diagram",
 		role: "img",
-		"aria-label": label,
 	});
+	// A title names the drawing for screen readers. No aria-label: Obsidian
+	// shows its own tooltip for one, and that code fails on SVG elements.
+	const title = svg("title", {});
+	title.textContent = label;
+	root.appendChild(title);
 	parent.createDiv({ cls: "plc-guide-diagram-wrap" }).appendChild(root);
 	return root;
 }

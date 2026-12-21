@@ -178,7 +178,7 @@ export const guideTr: Record<string, string> = {
 		"Evet. 1. bölüme git ve \"Örnek hikâyeyi kaldır\"a bas. Sayfaları çöp kutusuna gider, yani istersen geri alabilirsin.",
 	"guide.faq.10.q": "Eklenti notlarımı kendi kendine siler ya da değiştirir mi?",
 	"guide.faq.10.a":
-		"Hayır. Sayfa taşıyan, değiştiren ya da silen her şey önce sana tam olarak ne olacağını gösterir ve \"evet\"ini bekler. Silinen sayfalar çöp kutusuna gider.",
+		"Hayır. Sayfa taşıyan, değiştiren ya da silen her şey önce sana tam olarak ne olacağını gösterir ve \"evet\"ini bekler. Silinen sayfalar çöp kutusuna gider. Kendiliğinden güncel tuttuğu tek sayfa yapay zekâ rehberidir; o da yalnız sen istedikten sonra.",
 	"guide.faq.11.q": "Notlarımdaki özellikler kutusu nereye gitti?",
 	"guide.faq.11.a":
 		"Hikâye sayfalarında şerit zaten önemli şeyleri gösterir, bu yüzden ortalık sakin kalsın diye kutu orada gizlenir. Her şeyi sağ taraftaki \"Dosya özellikleri\" panelinde görüp düzenleyebilirsin.",
@@ -191,6 +191,9 @@ export const guideTr: Record<string, string> = {
 	"guide.faq.14.q": "Bu rehberi nasıl yeniden açarım?",
 	"guide.faq.14.a":
 		"Soldaki simge çubuğunda kitap simgesine tıkla, komut paletinde \"Rehberi aç\"ı kullan ya da eklentinin ayarlarında Yardım altında bul.",
+	"guide.faq.15.q": "Kasamda bir yapay zekâ asistanı çalışabilir mi?",
+	"guide.faq.15.a":
+		"Evet. Komut paletinden \"Yapay zekâ rehberini yaz\"ı çalıştır. Türlerini, özelliklerini, zaman sistemini ve zaman çizgilerini Claude, Codex ya da Gemini gibi yapay zekâ ajanlarına anlatan bir sayfa yazar; istersen kasa kökündeki AGENTS.md ve CLAUDE.md dosyalarını da ona yönlendirir, içlerine senin yazdıklarını korur. Kurulumun değiştikçe eklenti bu sayfayı güncel tutar. Hikâyenin parçası değildir.",
 
 	// Şemalar
 	"guide.diagram.universe": "Evren",

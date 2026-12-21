@@ -66,13 +66,13 @@ export class LawsView extends ItemView {
 
 	private renderFilter() {
 		const t = (key: string) => this.plugin.i18n.t(key);
-		const ids = this.model.definitions().map((definition) => definition.id);
-		if (ids.length === 0) return;
+		const definitions = this.model.definitions();
+		if (definitions.length === 0) return;
 
 		const barEl = this.contentEl.createDiv({ cls: "plc-list-toolbar" });
 		const select = barEl.createEl("select", { cls: "dropdown" });
 		select.createEl("option", { value: ALL_TIMELINES, text: t("laws.allTimelines") });
-		for (const id of ids) select.createEl("option", { value: id, text: id });
+		for (const definition of definitions) select.createEl("option", { value: definition.id, text: definition.name });
 
 		select.value = this.timelineFilter;
 		select.addEventListener("change", () => {
@@ -106,7 +106,8 @@ export class LawsView extends ItemView {
 		const t = (key: string, ...args: string[]) => this.plugin.i18n.t(key, ...args);
 
 		if (law.timelineScope.length > 0) {
-			rowEl.createDiv({ cls: "plc-list-meta", text: t("laws.onlyIn", law.timelineScope.join(", ")) });
+			const names = law.timelineScope.map((id) => this.model.placeNames(id, "", law.file.path).timeline);
+			rowEl.createDiv({ cls: "plc-list-meta", text: t("laws.onlyIn", names.join(", ")) });
 		}
 		if (law.appliesTo.length > 0) {
 			rowEl.createDiv({ cls: "plc-list-meta", text: t("laws.appliesTo", law.appliesTo.join(", ")) });

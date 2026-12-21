@@ -245,7 +245,10 @@ export class SearchModal extends Modal {
 			const when =
 				row.timeLabel ||
 				(row.time === null ? "" : this.plugin.universe.formatTime(row.time, row.precision, this.plugin.i18n.t("time.dayLabel")));
-			const context = [row.timeline, row.flow, when].filter((part) => part.length > 0);
+			const place = row.timeline
+				? new TimelineModel(this.app).placeNames(row.timeline, row.flow, row.file.path)
+				: { timeline: "", flow: "" };
+			const context = [place.timeline, place.flow, when].filter((part) => part.length > 0);
 			if (context.length > 0) {
 				rowEl.createDiv({ cls: "plc-list-meta", text: context.join(" · ") });
 			}

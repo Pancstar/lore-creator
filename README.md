@@ -32,7 +32,7 @@
 
 <br/><br/>
 
-> **Status — 1.0.0, stable.** Every feature below works and is covered by unit tests
+> **Status — 1.1.0, stable.** Every feature below works and is covered by unit tests
 > where it can be. The frontmatter schema stays backward compatible through 1.x
 > ([details](#️-how-notes-are-described)).
 
@@ -400,6 +400,23 @@ Open the guide from the book icon in the ribbon, the **Open guide** command, or
 
 </div>
 
+### 🤖 Working with AI agents
+
+An AI agent (Claude, Codex, Gemini and others) opening your vault sees only
+Markdown files. **Write AI guide** writes a note that tells it how this vault
+is kept: the note types and their fields, every property, the time system and
+how a `time` number reads, the timelines with their ids and flows, versions
+and sets, laws and drafts, and what to leave alone. It is generated from your
+own settings and registry, in English, and marked *do not edit*.
+
+The command can also add a short marked block to `AGENTS.md` and `CLAUDE.md`
+at the vault root (created when missing) that points agents to the guide;
+anything else in those files is kept. After that the plugin rewrites the
+guide by itself whenever the types, the time system, the timelines or the
+settings change, and only when its text would differ. The root files are only
+ever touched by the command. The guide is a system note: it is not lore. The
+setup wizard writes the guide too (switch it off there if you like).
+
 ---
 
 ## 🚀 Getting started
@@ -559,6 +576,7 @@ flowchart LR
 | 💡 | Promote this draft | Turn a sketch into a real note |
 | 🔍 | Find in the universe | Search by field rather than by text |
 | 📤 | Export the universe | A Markdown note, HTML book, HTML wiki or PDF |
+| 🤖 | Write AI guide | Explain this vault to AI agents; optionally point `AGENTS.md` and `CLAUDE.md` to it |
 
 **On the timeline:** <kbd>Tab</kbd> reaches the notes, arrow keys walk between
 them, <kbd>Enter</kbd> opens one, <kbd>+</kbd> <kbd>−</kbd> zoom, <kbd>0</kbd>
@@ -579,6 +597,7 @@ Every path is configurable; these are the defaults:
 | Templates folder | `Templates` |
 | Version sets file | `System/Version sets.md` |
 | Exports folder | `Exports` |
+| AI guide note | next to the type registry (`System/Lore Creator AI guide.md`) |
 
 The time system is written into the universe note's frontmatter rather than
 plugin data, so a vault stays self-describing even without the plugin installed.
@@ -591,6 +610,12 @@ the timeline, dashboard, search, export and consistency report.
 Interface language follows Obsidian's own, or can be set explicitly. **🇬🇧 English
 and 🇹🇷 Turkish** are included. Frontmatter field names are English in every
 language — they are data, not interface.
+
+**Network use.** The plugin works offline and sends nothing anywhere. The one
+exception is an export option, **Download pictures from the web**, off by
+default: when you switch it on, the HTML book or wiki downloads the pictures
+your notes show from web addresses (and only those) so the export reads
+offline. No account, no telemetry.
 
 ---
 

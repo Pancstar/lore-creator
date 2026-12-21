@@ -208,15 +208,41 @@ export function layoutRings(items: RingItem[], box: BoxSize = DEFAULT_BOX): Map<
 	const r1 = ring(firstRing.length, 0);
 	place(firstRing, r1, -Math.PI / 2);
 
+	const order = (id: string) => firstRing.findIndex((item) => item.id === id);
 	const angleOf = (id: string | undefined) => {
 		const at = id ? positions.get(id) : undefined;
 		return at ? Math.atan2(at.y, at.x) : 0;
 	};
-	const order = new Map(firstRing.map((item, index) => [item.id, index]));
-	const secondRing = items
-		.filter((item) => item.depth === 2)
-		.sort((a, b) => (order.get(a.parent ?? "") ?? 0) - (order.get(b.parent ?? "") ?? 0));
-	if (secondRing.length > 0) place(secondRing, ring(secondRing.length, r1), angleOf(secondRing[0].parent));
+	const secondRing = items.filter((item) => item.depth === 2);
+	if (secondRing.length === 0) return positions;
+
+	// Each first-ring note owns the slice of the circle up to halfway to its
+	// neighbours; its own children sit in that slice, gathered round its
+	// angle. The ring grows until every group fits its slice, so a child is
+	// always nearest its own parent and no two boxes overlap.
+	const slice = firstRing.length > 0 ? (2 * Math.PI) / firstRing.length : 2 * Math.PI;
+	const groups = new Map<string, RingItem[]>();
+	for (const item of secondRing) {
+		const key = item.parent && order(item.parent) !== -1 ? item.parent : "";
+		const group = groups.get(key);
+		if (group) group.push(item);
+		else groups.set(key, [item]);
+	}
+	const largest = Math.max(...[...groups.values()].map((group) => group.length));
+	// The angle one box needs at radius r, its gap included.
+	const step = (r: number) => 2 * Math.asin(Math.min(1, (box.width + box.gap) / (2 * r)));
+	let r2 = ring(secondRing.length, r1);
+	for (let tries = 0; tries < 60 && largest * step(r2) > slice; tries++) r2 *= 1.1;
+
+	const s = step(r2);
+	for (const [parent, group] of groups) {
+		const centre = parent ? angleOf(parent) : -Math.PI / 2;
+		const start = centre - (group.length * s) / 2 + s / 2;
+		group.forEach((item, index) => {
+			const angle = start + index * s;
+			positions.set(item.id, { x: r2 * Math.cos(angle), y: r2 * Math.sin(angle) });
+		});
+	}
 
 	return positions;
 }

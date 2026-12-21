@@ -5,6 +5,7 @@ import { Minimap, MinimapMode } from "./minimap";
 import { asString } from "../frontmatter";
 import { applyLang } from "../i18n";
 import { TapPreview } from "./tapPreview";
+import { TimelineModel } from "../timeline/model";
 
 interface Peeker {
 	attach(button: HTMLElement, target: TFile, open: (newTab: boolean) => void): void;
@@ -119,7 +120,7 @@ export class Navigator {
 		applyLang(barEl);
 		const peek = this.peeker(barEl, mapEl, file);
 		this.buildSide(barEl, prev, "prev", peek);
-		this.buildContext(barEl, frontmatter, timeline);
+		this.buildContext(barEl, file, frontmatter, timeline);
 		this.buildSide(barEl, next, "next", peek);
 		this.buildPin(barEl, mapEl, file);
 	}
@@ -241,10 +242,15 @@ export class Navigator {
 		});
 	}
 
-	private buildContext(bar: HTMLElement, frontmatter: Record<string, unknown> | undefined, timeline: string) {
-		const flow = asString(frontmatter?.flow).trim();
+	private buildContext(
+		bar: HTMLElement,
+		file: TFile,
+		frontmatter: Record<string, unknown> | undefined,
+		timeline: string,
+	) {
+		const names = new TimelineModel(this.plugin.app).placeNames(timeline, asString(frontmatter?.flow).trim(), file.path);
 		const contextEl = bar.createDiv({ cls: "plc-navbar-context" });
-		contextEl.setText(flow ? `${timeline} › ${flow}` : timeline);
+		contextEl.setText(names.flow ? `${names.timeline} › ${names.flow}` : names.timeline);
 	}
 
 	private buildPin(bar: HTMLElement, mapEl: HTMLElement, file: TFile) {

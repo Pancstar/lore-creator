@@ -1,7 +1,7 @@
 import { Notice } from "obsidian";
 import type LorePlugin from "../main";
 import { dayLabelTemplates } from "../i18n";
-import { AutoLabel, countLabels, findAutoLabels, relabelNotes } from "../timeLabels";
+import { AutoLabel, countLabels, findAutoLabels, labelQuestion, relabelNotes } from "../timeLabels";
 import type { Time } from "../universe";
 import { askChoice } from "./choice";
 
@@ -30,11 +30,9 @@ export function askRelabel(
 ): Promise<RelabelAnswer | null> {
 	const t = (key: string, ...args: string[]) => plugin.i18n.t(key, ...args);
 	// Archived versions are relabeled too, but named apart from the notes the author sees.
-	const { notes, archives } = countLabels(labels);
-	const body = t("time.labels.body", String(notes));
 	return askChoice<RelabelAnswer>(plugin.app, {
 		title: t("time.labels.title"),
-		body: archives > 0 ? `${body} ${t("time.labels.archives", String(archives))}` : body,
+		body: labelQuestion(countLabels(labels), t),
 		buttons: [
 			...(withCancel ? [{ id: "cancel" as const, label: t("common.cancel") }] : []),
 			{ id: "leave", label: t("time.labels.leave") },

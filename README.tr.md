@@ -32,7 +32,7 @@
 
 <br/><br/>
 
-> **Durum — 1.0.0, kararlı.** Aşağıdaki her özellik çalışıyor ve mümkün olan yerlerde
+> **Durum — 1.1.0, kararlı.** Aşağıdaki her özellik çalışıyor ve mümkün olan yerlerde
 > birim testleriyle korunuyor. Frontmatter şeması 1.x boyunca geriye uyumlu kalır
 > ([ayrıntı](#️-notlar-nasıl-tanımlanır)).
 
@@ -404,6 +404,24 @@ Rehberi soldaki kitap simgesinden, **Rehberi aç** komutundan ya da
 
 </div>
 
+### 🤖 Yapay zekâ ajanlarıyla çalışmak
+
+Kasanı açan bir yapay zekâ ajanı (Claude, Codex, Gemini ve diğerleri) yalnızca
+Markdown dosyaları görür. **Yapay zekâ rehberini yaz**, ona bu kasanın nasıl
+tutulduğunu anlatan bir not yazar: not türleri ve alanları, her özellik, zaman
+sistemi ve bir `time` sayısının nasıl okunduğu, kimlikleri ve akışlarıyla zaman
+çizgileri, sürümler ve setler, yasalar ve taslaklar, dokunulmaması gerekenler.
+Not senin ayarlarından ve tür kaydından üretilir, İngilizcedir ve *düzenleme*
+uyarısı taşır.
+
+Komut, kasa kökündeki `AGENTS.md` ve `CLAUDE.md` dosyalarına (yoksa
+oluşturarak) ajanları rehbere yönlendiren kısa, işaretli bir blok da ekleyebilir;
+bu dosyalardaki geri kalan her şey korunur. Bundan sonra eklenti türler, zaman
+sistemi, zaman çizgileri ya da ayarlar değiştikçe rehberi kendisi yeniden yazar,
+yalnız metni farklı olacaksa. Kökteki dosyalara yalnızca komut dokunur. Rehber
+bir sistem notudur, lore sayılmaz. Kurulum sihirbazı da rehberi yazar (istersen
+orada kapat).
+
 ---
 
 ## 🚀 Başlangıç
@@ -562,6 +580,7 @@ flowchart LR
 | 💡 | Bu taslağı terfi et | Bir eskizi gerçek nota dönüştürür |
 | 🔍 | Evrende ara | Metne göre değil, alanlara göre arar |
 | 📤 | Evreni dışa aktar | Markdown notu, HTML kitap, HTML wiki ya da PDF üretir |
+| 🤖 | Yapay zekâ rehberini yaz | Kasayı yapay zekâ ajanlarına anlatır; istersen `AGENTS.md` ve `CLAUDE.md`'yi ona yönlendirir |
 
 **Zaman çizgisinde:** <kbd>Tab</kbd> notlara ulaşır, ok tuşları aralarında gezer,
 <kbd>Enter</kbd> açar, <kbd>+</kbd> <kbd>−</kbd> yakınlaştırır, <kbd>0</kbd>
@@ -582,6 +601,7 @@ Her yol değiştirilebilir; aşağıdakiler yalnızca varsayılanlardır:
 | Şablonlar klasörü | `Templates` |
 | Sürüm setleri dosyası | `System/Version sets.md` |
 | Dışa aktarım klasörü | `Exports` |
+| Yapay zekâ rehberi notu | tür kaydının yanında (`System/Lore Creator AI guide.md`) |
 
 Zaman sistemi eklenti verisine değil, evren notunun frontmatter'ına yazılır;
 böylece bir vault eklenti kurulu olmasa bile kendini tanımlamaya devam eder. Tür
@@ -594,6 +614,12 @@ dışa aktarmaya ve tutarlılık raporuna girmez.
 Arayüz dili Obsidian'ınkini takip eder ya da elle seçilebilir. **🇬🇧 İngilizce ve
 🇹🇷 Türkçe** dahildir. Frontmatter alan adları her dilde İngilizcedir — onlar
 veri, arayüz değil.
+
+**Ağ kullanımı.** Eklenti çevrimdışı çalışır ve hiçbir yere bir şey göndermez.
+Tek istisna, varsayılanı kapalı bir dışa aktarma seçeneğidir: **Web'deki
+resimleri indir**. Açtığında HTML kitap ya da wiki, notlarının web adreslerinden
+gösterdiği resimleri (yalnız onları) indirir; böylece dışa aktarım çevrimdışı da
+okunur. Hesap yok, telemetri yok.
 
 ---
 

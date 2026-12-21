@@ -50,9 +50,12 @@ export class ConfirmModal extends Modal {
 					this.close();
 				});
 				if (this.options.destructive) {
+					// Enter keeps meaning "no" here: focus stays on Cancel.
 					button.setDestructive();
 				} else {
+					// Nothing is lost by going ahead, so Enter goes ahead.
 					button.setCta();
+					window.setTimeout(() => button.buttonEl.focus(), 0);
 				}
 			});
 	}

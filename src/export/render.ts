@@ -1,4 +1,4 @@
-import { App, Component, MarkdownRenderer, TFile, arrayBufferToBase64 } from "obsidian";
+import { App, Component, MarkdownRenderer, TFile, arrayBufferToBase64, requestUrl } from "obsidian";
 import { linkPath } from "../links";
 
 const IMAGE_TYPES: Record<string, string> = {
@@ -27,7 +27,63 @@ export interface RenderTarget {
 	hrefFor(path: string): string | null;
 	/** The `src` an embedded image gets in the output. */
 	imageSrc(file: TFile): Promise<string>;
+	/**
+	 * The `src` a picture on the web gets in the output, or null to keep its
+	 * address. Only set when the author chose to download such pictures.
+	 */
+	remoteSrc?(url: string): Promise<string | null>;
 }
+
+/** A picture on the web, downloaded; null when it cannot be read or is not a picture. */
+export async function downloadImage(url: string): Promise<{ type: string; data: ArrayBuffer } | null> {
+	try {
+		const response = await requestUrl({ url, throw: false });
+		const type = (response.headers["content-type"] ?? response.headers["Content-Type"] ?? "").split(";")[0].trim();
+		if (response.status !== 200 || !type.startsWith("image/")) return null;
+		return { type, data: response.arrayBuffer };
+	} catch {
+		return null;
+	}
+}
+
+/** The file extension a downloaded picture is saved under. */
+export function imageExtension(type: string): string {
+	const found = Object.entries(IMAGE_TYPES).find(([, mime]) => mime === type);
+	return found ? found[0] : "img";
+}
+
+/** As a `data:` URI. */
+export function bytesDataUri(type: string, data: ArrayBuffer): string {
+	return `data:${type};base64,${arrayBufferToBase64(data)}`;
+}
+
+/**
+ * Waits until nothing has changed inside `el` for `quietMs`, or `maxMs` at
+ * most: diagrams (Mermaid) and queries (Dataview) draw themselves after the
+ * Markdown is rendered, and the export should carry what they drew. The first
+ * wait is `firstMs`, longer: a plugin loading itself for its first drawing may
+ * stay silent a while before it starts.
+ */
+function settled(el: HTMLElement, firstMs: number, quietMs: number, maxMs: number): Promise<void> {
+	return new Promise((resolve) => {
+		let quiet = window.setTimeout(done, firstMs);
+		const limit = window.setTimeout(done, maxMs);
+		const observer = new MutationObserver(() => {
+			window.clearTimeout(quiet);
+			quiet = window.setTimeout(done, quietMs);
+		});
+		observer.observe(el, { childList: true, subtree: true, attributes: true, characterData: true });
+		function done() {
+			observer.disconnect();
+			window.clearTimeout(quiet);
+			window.clearTimeout(limit);
+			resolve();
+		}
+	});
+}
+
+/** Code blocks other plugins draw later; a note without one need not wait. */
+const DRAWN_LATER = /^\s*(```|~~~)\s*(mermaid|dataview|dataviewjs|tasks|chart)/im;
 
 export interface RenderedNote {
 	html: string;
@@ -52,9 +108,12 @@ export async function renderNote(app: App, path: string, markdown: string, targe
 	// One component per note: its children are unloaded as soon as the note is read.
 	const component = new Component();
 	component.load();
+	// Kept in the page, out of sight, while it renders: a diagram measures
+	// its text, and a detached element has no size to measure.
+	const el = activeDocument.body.createDiv({ cls: "plc-export-render" });
 	try {
-		const el = createDiv();
 		await MarkdownRenderer.render(app, markdown, el, path, component);
+		if (DRAWN_LATER.test(markdown) || /`=|`\$=/.test(markdown)) await settled(el, 1500, 300, 5000);
 		const links: string[] = [];
 		const resolve = (text: string) => app.metadataCache.getFirstLinkpathDest(linkPath(text), path);
 
@@ -102,6 +161,13 @@ export async function renderNote(app: App, path: string, markdown: string, targe
 		// A tag's link would jump to whichever note shares its name.
 		for (const tag of Array.from(el.querySelectorAll("a.tag"))) tag.replaceWith(createSpan({ text: tag.textContent ?? "" }));
 
+		if (target.remoteSrc) {
+			for (const image of Array.from(el.querySelectorAll<HTMLImageElement>("img[src^='http://'], img[src^='https://']"))) {
+				const src = await target.remoteSrc(image.getAttribute("src") ?? "");
+				if (src) image.setAttribute("src", src);
+			}
+		}
+
 		for (const media of Array.from(el.querySelectorAll("img, audio, video, source, iframe, embed, object"))) {
 			const src = media.getAttribute("src") ?? media.getAttribute("data") ?? "";
 			if (LOCAL_SOURCE.test(src)) media.remove();
@@ -111,5 +177,6 @@ export async function renderNote(app: App, path: string, markdown: string, targe
 		return { html: el.innerHTML, links };
 	} finally {
 		component.unload();
+		el.remove();
 	}
 }

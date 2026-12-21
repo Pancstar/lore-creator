@@ -15,6 +15,7 @@ import {
 	resolveTypes,
 } from "./defaults";
 import { applyLang } from "../i18n";
+import { GuidePathTaken, writeGuide } from "../aiGuideWriter";
 
 type Lang = "tr" | "en";
 
@@ -27,6 +28,8 @@ export class SetupModal extends Modal {
 	private universeName = "";
 	private lang: Lang;
 	private prefixFolders = true;
+	/** The note for AI agents; on by default, the root files are left to the command. */
+	private aiGuide = true;
 	private time: Time = { ...DEFAULT_TIME };
 	private linkEarth = false;
 	/** Raw number texts; empty or unreadable shows an error instead of a silent 0. */
@@ -87,6 +90,15 @@ export class SetupModal extends Modal {
 			);
 
 		this.buildTimeStep();
+
+		new Setting(this.contentEl)
+			.setName(t("setup.aiGuide"))
+			.setDesc(t("setup.aiGuide.desc"))
+			.addToggle((toggle) =>
+				toggle.setValue(this.aiGuide).onChange((value) => {
+					this.aiGuide = value;
+				}),
+			);
 
 		this.previewEl = this.contentEl.createEl("pre", { cls: "plc-setup-preview" });
 		this.refreshPreview();
@@ -314,6 +326,21 @@ export class SetupModal extends Modal {
 			await this.plugin.saveSettings();
 
 			this.plugin.types.invalidate();
+			// The registry was only just written, so its types are handed over
+			// rather than read back from a metadata cache that may not have them yet.
+			if (this.aiGuide) {
+				try {
+					const written = await writeGuide(this.plugin, {
+						types,
+						time: this.universeExists ? this.plugin.universe.readTime() : time,
+						universeName: this.universeExists ? this.plugin.universe.name : name,
+					});
+					if (written) created += 1;
+				} catch (error) {
+					if (error instanceof GuidePathTaken) new Notice(t("aiGuide.taken", error.path), 8000);
+					else console.error("Lore Creator: writing the AI guide failed", error);
+				}
+			}
 			new Notice(t("setup.done", String(created)));
 
 			const universe = this.app.vault.getFileByPath(normalizePath(this.plugin.settings.universeFile));

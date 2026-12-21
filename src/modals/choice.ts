@@ -48,7 +48,11 @@ class ChoiceModal<T extends string> extends Modal {
 					this.chosen = choice.id;
 					this.close();
 				});
-				if (choice.cta) button.setCta();
+				if (choice.cta) {
+					// The main answer takes Enter, not whichever button comes first.
+					button.setCta();
+					window.setTimeout(() => button.buttonEl.focus(), 0);
+				}
 			});
 		}
 	}

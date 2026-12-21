@@ -182,7 +182,7 @@ export const guideEn: Record<string, string> = {
 		"Yes. Go to chapter 1 and press \"Remove the example story\". Its pages go to the trash, so you can still get them back.",
 	"guide.faq.10.q": "Does the plugin ever delete or change my notes by itself?",
 	"guide.faq.10.a":
-		"No. Anything that moves, changes or deletes pages first shows you exactly what will happen and waits for your yes. Deleted pages go to the trash.",
+		"No. Anything that moves, changes or deletes pages first shows you exactly what will happen and waits for your yes. Deleted pages go to the trash. The one page it keeps up to date by itself is the AI guide, and only once you have asked for it.",
 	"guide.faq.11.q": "Where did the properties box go on my notes?",
 	"guide.faq.11.a":
 		"On story pages the banner already shows the important things, so the box is hidden there to keep things calm. You can still see and edit everything in the \"File properties\" panel on the right side.",
@@ -195,6 +195,9 @@ export const guideEn: Record<string, string> = {
 	"guide.faq.14.q": "How do I open this guide again?",
 	"guide.faq.14.a":
 		"Click the book icon on the left ribbon, use \"Open guide\" in the command palette, or find it in the plugin's settings under Help.",
+	"guide.faq.15.q": "Can an AI assistant work in my vault?",
+	"guide.faq.15.a":
+		"Yes. Run \"Write AI guide\" from the command palette. It writes a page that explains your types, properties, time system and timelines to AI agents such as Claude, Codex or Gemini, and can point the AGENTS.md and CLAUDE.md files at the vault root to it, keeping anything you wrote in them. The plugin keeps the page up to date when your setup changes. It is not part of your story.",
 
 	// Diagrams
 	"guide.diagram.universe": "Universe",

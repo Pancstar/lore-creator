@@ -89,14 +89,15 @@ export async function buildNoteContent(
 	}
 
 	const body = draft.body !== undefined ? draft.body : replaceHeading(templateBody, draft.title);
-	const heading = draft.body !== undefined ? `# ${draft.title}\n\n` : "";
 
-	return `---\n${merged.join("\n")}\n---\n${heading}${body}`;
+	return `---\n${merged.join("\n")}\n---\n${body}`;
 }
 
+/**
+ * A template's own title heading (an older template's `# Title`) takes the
+ * note's name; a template without one gets none added.
+ */
 function replaceHeading(templateBody: string, title: string): string {
 	const heading = templateBody.match(/^#\s+.*$/m);
-	return heading
-		? templateBody.replace(heading[0], `# ${title}`)
-		: `# ${title}\n${templateBody}`;
+	return heading ? templateBody.replace(heading[0], () => `# ${title}`) : templateBody;
 }

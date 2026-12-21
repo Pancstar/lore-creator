@@ -91,6 +91,39 @@ const heading = (entry: BookEntry) => (entry.icon ? `${entry.icon} ${entry.title
 const htmlHeading = (entry: BookEntry) =>
 	entry.icon && !/^[a-z0-9-]+$/i.test(entry.icon) ? `${entry.icon} ${entry.title}` : entry.title;
 
+/**
+ * A note's text made to sit under the heading the export gives the note:
+ * its own headings move `shift` levels down (never past the sixth), and a
+ * first heading that only repeats the note's name is dropped, since the
+ * export has already written that name. Fenced code is left as it is.
+ */
+export function fitBodyHeadings(body: string, title: string, shift: number): string {
+	const lines = body.split("\n");
+	const first = lines.findIndex((line) => line.trim().length > 0);
+	const repeated = first === -1 ? null : /^#\s+(.*?)\s*#*\s*$/.exec(lines[first]);
+	if (repeated && repeated[1].trim().toLowerCase() === title.trim().toLowerCase()) {
+		lines.splice(0, first + 1);
+		while (lines.length > 0 && lines[0].trim() === "") lines.shift();
+	}
+
+	let fence: string | null = null;
+	return lines
+		.map((line) => {
+			const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+			if (marker) {
+				// A fence closes only on a bare run of its own mark, at least as long.
+				if (fence === null) fence = marker[1];
+				else if (marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = null;
+				return line;
+			}
+			if (fence !== null) return line;
+			const heading = /^(#{1,6})(\s.*)$/.exec(line);
+			if (!heading) return line;
+			return "#".repeat(Math.min(6, heading[1].length + shift)) + heading[2];
+		})
+		.join("\n");
+}
+
 /** The Markdown export: one document with contents, a section per group and a heading per note. */
 export function markdownBook(book: BookText): string {
 	const lines: string[] = [`# ${book.title}`, "", `*${book.summary}*`, "", `## ${book.contentsTitle}`, ""];
@@ -101,7 +134,8 @@ export function markdownBook(book: BookText): string {
 		for (const entry of section.entries) {
 			lines.push(`### ${heading(entry)}`, "");
 			if (entry.when) lines.push(`*${entry.when}*`, "");
-			const body = entry.body.trim();
+			// Notes sit under an h3 here.
+			const body = fitBodyHeadings(entry.body, entry.title, 3).trim();
 			if (body) lines.push(body, "");
 		}
 	}

@@ -8,6 +8,8 @@ import { isTimePrecision } from "./time";
 import { asNumberOrNull, asString } from "./frontmatter";
 import { tracksStatus } from "./status";
 import { applyLang } from "./i18n";
+import { TimelineModel } from "./timeline/model";
+import { whenText } from "./when";
 
 const BANNER_CLASS = "plc-banner";
 /** Marks a view showing a lore note, so CSS hides Properties only there. */
@@ -143,10 +145,10 @@ export class Banner {
 	private buildTimeRow(parent: HTMLElement, file: TFile, frontmatter: Record<string, unknown>) {
 		const rowEl = parent.createDiv({ cls: "plc-banner-time" });
 
-		const timeline = asString(frontmatter.timeline);
-		const flow = asString(frontmatter.flow);
+		const timeline = asString(frontmatter.timeline).trim();
 		if (timeline) {
-			const trail = flow ? `${timeline} › ${flow}` : timeline;
+			const names = new TimelineModel(this.plugin.app).placeNames(timeline, asString(frontmatter.flow).trim(), file.path);
+			const trail = names.flow ? `${names.timeline} › ${names.flow}` : names.timeline;
 			rowEl.createSpan({ cls: "plc-banner-trail", text: trail });
 		}
 
@@ -163,10 +165,7 @@ export class Banner {
 			const precision = isTimePrecision(frontmatter["time-precision"]) ? frontmatter["time-precision"] : "year";
 			const format = (value: number) =>
 				this.plugin.universe.formatTime(value, precision, this.plugin.i18n.t("time.dayLabel"), timeSystem);
-			const head = label || format(time);
-			const tail = timeEnd === null ? "" : ` – ${format(timeEnd)}`;
-			const prefix = uncertain ? `~ ` : "";
-			text = `${prefix}${head}${tail}`;
+			text = whenText({ time, timeEnd, label, uncertain }, format);
 
 			if (this.plugin.settings.showEarthTime) {
 				const earth =
@@ -231,7 +230,8 @@ export class Banner {
 					}
 					target.time = value.time;
 					target["time-precision"] = value.precision;
-					target["time-label"] = value.label;
+					if (value.label) target["time-label"] = value.label;
+					else delete target["time-label"];
 					target["time-uncertain"] = value.uncertain;
 
 					if (value.timeEnd === null) {

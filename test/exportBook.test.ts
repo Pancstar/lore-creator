@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	BookEntry,
 	escapeHtml,
+	fitBodyHeadings,
 	groupEntries,
 	htmlBook,
 	htmlWikiIndex,
@@ -196,5 +197,32 @@ describe("export (review)", () => {
 		});
 		expect(html).toContain('<a href="#a">A</a>');
 		expect(html).toContain('<a href="#b">🗡️ B</a>');
+	});
+});
+
+describe("fitBodyHeadings", () => {
+	it("moves the note's own headings below the heading the export gives the note", () => {
+		expect(fitBodyHeadings("# Part\ntext\n## Scene", "Mira", 3)).toBe("#### Part\ntext\n##### Scene");
+		expect(fitBodyHeadings("# Part", "Mira", 1)).toBe("## Part");
+	});
+
+	it("stops at the sixth level", () => {
+		expect(fitBodyHeadings("#### Deep\n###### Deepest", "Mira", 3)).toBe("###### Deep\n###### Deepest");
+	});
+
+	it("drops a first heading that only repeats the note's name", () => {
+		expect(fitBodyHeadings("# Mira\n\nA keeper.", "Mira", 3)).toBe("A keeper.");
+		expect(fitBodyHeadings("\n#  mira \nA keeper.", "Mira", 3)).toBe("A keeper.");
+		expect(fitBodyHeadings("# Mira's oath\nA keeper.", "Mira", 3)).toBe("#### Mira's oath\nA keeper.");
+	});
+
+	it("closes a fence only with a run of the same mark at least as long", () => {
+		const body = "````md\n```\n# inside\n````\n# after";
+		expect(fitBodyHeadings(body, "Mira", 3)).toBe("````md\n```\n# inside\n````\n#### after");
+	});
+
+	it("leaves code blocks and tags alone", () => {
+		const body = "```\n# not a heading\n```\n#tag line\n~~~md\n## nor this\n~~~";
+		expect(fitBodyHeadings(body, "Mira", 3)).toBe(body);
 	});
 });

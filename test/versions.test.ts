@@ -23,16 +23,24 @@ describe("archive names", () => {
 		expect(archiveFor(notes, "Characters/Mira.md")).toBe("Versions/Mira (Characters) — v2 Draft.md");
 	});
 
-	it("falls back to a number when the note sits at the root or the folder name is taken too", () => {
+	it("falls back to a number when the note sits at the root", () => {
 		const atRoot = { "Mira.md": { version: "v1" }, "Places/Mira.md": {} };
 		expect(archiveFor(atRoot, "Mira.md")).toBe("Versions/Mira (2) — v1.md");
+	});
 
+	it("names more of the folder path when the folder's own name is taken too", () => {
 		const sameFolderName = {
 			"A/Places/Mira.md": { version: "v1" },
 			"B/Places/Mira.md": { version: "v1" },
 			"Versions/Mira (Places) — v1.md": { version: "v1", "version-of": "[[A/Places/Mira]]" },
 		};
-		expect(archiveFor(sameFolderName, "B/Places/Mira.md")).toBe("Versions/Mira (2) — v1.md");
+		expect(archiveFor(sameFolderName, "B/Places/Mira.md")).toBe("Versions/Mira (B - Places) — v1.md");
+
+		const allTaken = {
+			...sameFolderName,
+			"Versions/Mira (B - Places) — v1.md": { version: "v1", "version-of": "[[B/Places/Mira]]" },
+		};
+		expect(archiveFor(allTaken, "B/Places/Mira.md")).toBe("Versions/Mira (2) — v1.md");
 	});
 
 	it("never picks a path that is already taken", () => {
@@ -183,7 +191,7 @@ describe("archive paths (review minors)", () => {
 			"B/places/mira.md": { version: "v1" },
 			"Versions/Mira (Places) — v1.md": { version: "v1", "version-of": "[[A/Places/Mira]]" },
 		};
-		expect(archiveFor(notes, "B/places/mira.md")).toBe("Versions/mira (2) — v1.md");
+		expect(archiveFor(notes, "B/places/mira.md")).toBe("Versions/mira (B - places) — v1.md");
 	});
 
 	it("refuses to switch when the archive path is no longer the one the dialog showed", async () => {

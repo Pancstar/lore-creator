@@ -114,6 +114,46 @@ describe("layoutRings", () => {
 	});
 });
 
+describe("layoutRings, second ring (v1.1.0)", () => {
+	const angle = (at: { x: number; y: number }) => Math.atan2(at.y, at.x);
+	const gap = (x: number, y: number) => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y)));
+
+	it("keeps every child closer to its own parent's angle than to any other parent's", () => {
+		const items: { id: string; depth: number; parent?: string }[] = [
+			{ id: "c", depth: 0 },
+			...["a", "b", "d", "e"].map((id) => ({ id, depth: 1 })),
+			...Array.from({ length: 5 }, (_, i) => ({ id: `a${i}`, depth: 2, parent: "a" })),
+			{ id: "d0", depth: 2, parent: "d" },
+			{ id: "d1", depth: 2, parent: "d" },
+		];
+		const positions = layoutRings(items);
+		for (const child of items.filter((item) => item.depth === 2)) {
+			const own = gap(angle(positions.get(child.id)!), angle(positions.get(child.parent!)!));
+			for (const other of ["a", "b", "d", "e"].filter((id) => id !== child.parent)) {
+				expect(own, child.id).toBeLessThan(gap(angle(positions.get(child.id)!), angle(positions.get(other)!)));
+			}
+		}
+	});
+
+	it("never lets two boxes on the second ring overlap, however crowded one parent is", () => {
+		const items = [
+			{ id: "c", depth: 0 },
+			{ id: "a", depth: 1 },
+			{ id: "b", depth: 1 },
+			...Array.from({ length: 30 }, (_, i) => ({ id: `a${i}`, depth: 2, parent: "a" })),
+			{ id: "b0", depth: 2, parent: "b" },
+		];
+		const positions = layoutRings(items);
+		const ring = items.filter((item) => item.depth === 2).map((item) => positions.get(item.id)!);
+		for (let i = 0; i < ring.length; i++) {
+			for (let j = i + 1; j < ring.length; j++) {
+				const far = Math.abs(ring[i].x - ring[j].x) >= 150 || Math.abs(ring[i].y - ring[j].y) >= 32;
+				expect(far, `${i} ${j}`).toBe(true);
+			}
+		}
+	});
+});
+
 describe("curveAround", () => {
 	it("bends a line between two outer notes away from the middle, even when they face each other", async () => {
 		const { curveAround } = await import("../src/relations");

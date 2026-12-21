@@ -170,9 +170,10 @@ export class VersionStore {
 
 	/**
 	 * `Mira — v2.md`, unless another note is called Mira too: then the note's
-	 * folder tells the two apart (`Mira (Characters) — v2.md`), and a number
-	 * when there is no folder name to use or it is taken as well. A path that
-	 * already exists is never chosen.
+	 * folder tells the two apart (`Mira (Characters) — v2.md`), more of its
+	 * folder path when that is taken as well (`Mira (Old - Characters) — v2.md`),
+	 * and a number when nothing else is left. A path that already exists is
+	 * never chosen.
 	 */
 	private archivePath(active: TFile, info: VersionInfo): string {
 		const suffix = info.name.trim() ? ` ${info.name.trim()}` : "";
@@ -187,10 +188,11 @@ export class VersionStore {
 		const shared = (sharedBasenames(this.app).get(base.toLowerCase()) ?? 0) > 1;
 		if (!shared && free(plain)) return plain;
 
-		const folder = active.parent && !active.parent.isRoot() ? active.parent.name : "";
-		if (folder) {
-			const withFolder = pathFor(`${base} (${folder})`);
-			if (free(withFolder)) return withFolder;
+		// Folder names from the nearest outwards; a slash cannot go in a file name.
+		const folders = active.parent && !active.parent.isRoot() ? active.parent.path.split("/") : [];
+		for (let depth = 1; depth <= folders.length; depth++) {
+			const withFolders = pathFor(`${base} (${folders.slice(-depth).join(" - ")})`);
+			if (free(withFolders)) return withFolders;
 		}
 		for (let n = 2; ; n++) {
 			const numbered = pathFor(`${base} (${n})`);

@@ -5,6 +5,8 @@ import { TimelineModel } from "../timeline/model";
 import { asNumberOrNull, asString } from "../frontmatter";
 import { isTimePrecision } from "../time";
 import { loreFiles } from "../scope";
+import { linkPath } from "../links";
+import { whenText } from "../when";
 import { enterSubmits } from "./enterSubmits";
 import { applyLang } from "../i18n";
 import { ConfirmModal } from "./confirm";
@@ -12,6 +14,7 @@ import {
 	BookEntry,
 	BookText,
 	SectionMode,
+	fitBodyHeadings,
 	groupEntries,
 	htmlBook,
 	htmlWikiIndex,
@@ -19,7 +22,15 @@ import {
 	markdownBook,
 	uniqueSlugs,
 } from "../export/book";
-import { RenderTarget, RenderedNote, imageDataUri, renderNote } from "../export/render";
+import {
+	RenderTarget,
+	RenderedNote,
+	bytesDataUri,
+	downloadImage,
+	imageDataUri,
+	imageExtension,
+	renderNote,
+} from "../export/render";
 
 const ALL = "__all";
 
@@ -44,6 +55,8 @@ export class ExportModal extends Modal {
 	private typeFilter = ALL;
 	private timelineFilter = ALL;
 	private includeDrafts = false;
+	/** Off unless asked: downloading reaches outside the vault. */
+	private downloadImages = false;
 	private includeUnfinished = true;
 	private fileName: string;
 	private format: ExportFormat = "markdown";
@@ -124,6 +137,15 @@ export class ExportModal extends Modal {
 				}),
 			);
 
+		new Setting(this.contentEl)
+			.setName(t("export.remoteImages"))
+			.setDesc(t("export.remoteImages.desc"))
+			.addToggle((toggle) =>
+				toggle.setValue(this.downloadImages).onChange((value) => {
+					this.downloadImages = value;
+				}),
+			);
+
 		new Setting(this.contentEl).setName(t("export.fileName")).addText((text) =>
 			text.setValue(this.fileName).onChange((value) => {
 				this.fileName = value;
@@ -171,11 +193,15 @@ export class ExportModal extends Modal {
 				typeLabel: typeDefinition ? this.plugin.types.label(typeDefinition, this.plugin.language) : type,
 				timeline,
 				time,
-				when:
-					asString(frontmatter["time-label"]) ||
-					(time === null
-						? ""
-						: this.plugin.universe.formatTime(time, precision, this.plugin.i18n.t("time.dayLabel"))),
+				when: whenText(
+					{
+						time,
+						timeEnd: asNumberOrNull(frontmatter["time-end"]),
+						label: asString(frontmatter["time-label"]),
+						uncertain: frontmatter["time-uncertain"] === true,
+					},
+					(value) => this.plugin.universe.formatTime(value, precision, this.plugin.i18n.t("time.dayLabel")),
+				),
 				body: extractBody(await this.app.vault.cachedRead(file)),
 			});
 		}
@@ -227,18 +253,32 @@ export class ExportModal extends Modal {
 		}
 	}
 
+	/** A picture on the web used in many notes is downloaded once. */
+	private remoteOnce(fetch: (url: string) => Promise<string | null>): (url: string) => Promise<string | null> {
+		const seen = new Map<string, Promise<string | null>>();
+		return (url) => {
+			let src = seen.get(url);
+			if (!src) {
+				src = fetch(url);
+				seen.set(url, src);
+			}
+			return src;
+		};
+	}
+
 	/**
 	 * Renders every note for an HTML export, saying how far it has got: a
 	 * large universe takes a while, and silence looks like nothing happening.
 	 */
-	private async renderAll(book: BookText, target: RenderTarget): Promise<Map<string, RenderedNote>> {
+	private async renderAll(book: BookText, target: RenderTarget, headingShift: number): Promise<Map<string, RenderedNote>> {
 		const t = (key: string, ...args: string[]) => this.plugin.i18n.t(key, ...args);
 		const entries = book.sections.flatMap((section) => section.entries);
 		const progress = new Notice(t("export.rendering", "0", String(entries.length)), 0);
 		const rendered = new Map<string, RenderedNote>();
 		try {
 			for (const [index, entry] of entries.entries()) {
-				rendered.set(entry.path, await renderNote(this.app, entry.path, entry.body, target));
+				const body = fitBodyHeadings(entry.body, entry.title, headingShift);
+				rendered.set(entry.path, await renderNote(this.app, entry.path, body, target));
 				if (index % 10 === 9) progress.setMessage(t("export.rendering", String(index + 1), String(entries.length)));
 			}
 		} finally {
@@ -290,8 +330,13 @@ export class ExportModal extends Modal {
 				}
 				return src;
 			},
+			remoteSrc: this.downloadImages ? this.remoteOnce(async (url) => {
+				const image = await downloadImage(url);
+				return image ? bytesDataUri(image.type, image.data) : null;
+			}) : undefined,
 		};
-		const rendered = await this.renderAll(book, target);
+		// Notes sit under an h3 in the book.
+		const rendered = await this.renderAll(book, target, 3);
 		const bodies = new Map([...rendered].map(([path, note]) => [path, note.html]));
 
 		const html = htmlBook({ ...book, lang: this.plugin.language, bodies, anchors });
@@ -351,14 +396,29 @@ export class ExportModal extends Modal {
 				}
 				return src;
 			},
+			remoteSrc: this.downloadImages ? this.remoteOnce(async (url) => {
+				const image = await downloadImage(url);
+				if (!image) return null;
+				await ensureFolder(this.app, `${root}/assets`);
+				let assetName = `web.${imageExtension(image.type)}`;
+				for (let n = 2; usedNames.has(assetName.toLowerCase()); n++) assetName = `web ${n}.${imageExtension(image.type)}`;
+				usedNames.add(assetName.toLowerCase());
+				await this.app.vault.createBinary(normalizePath(`${root}/assets/${assetName}`), image.data);
+				return `assets/${encodeURIComponent(assetName)}`;
+			}) : undefined,
 		};
 
-		const rendered = await this.renderAll(book, target);
+		// A wiki page's own title is its h1.
+		const rendered = await this.renderAll(book, target, 1);
 
 		// Who links to each page, for its "linked from" list.
 		const linkedFrom = new Map<string, string[]>();
 		for (const [path, note] of rendered) {
-			for (const to of note.links) {
+			// Links in the note's fields (location, members…) count as much as links in its text.
+			const fieldLinks = (this.app.metadataCache.getCache(path)?.frontmatterLinks ?? [])
+				.map((link) => this.app.metadataCache.getFirstLinkpathDest(linkPath(link.link), path)?.path)
+				.filter((to): to is string => to !== undefined && pages.has(to));
+			for (const to of new Set([...note.links, ...fieldLinks])) {
 				if (to === path) continue;
 				const list = linkedFrom.get(to);
 				if (list) list.push(path);

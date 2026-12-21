@@ -116,6 +116,20 @@ export class TimelineModel {
 	}
 
 	/**
+	 * The names a reader knows a note's place by: the timeline note's name and
+	 * the flow's name from it. Text that names nothing comes back as written.
+	 */
+	placeNames(timeline: string, flow: string, sourcePath: string): { timeline: string; flow: string } {
+		const id = this.resolveTimelineId(timeline, sourcePath);
+		const definition = this.snapshot().definitions.find((entry) => entry.id === id);
+		if (!definition) return { timeline, flow };
+		return {
+			timeline: definition.name,
+			flow: definition.flows.find((entry) => entry.id === flow)?.name ?? flow,
+		};
+	}
+
+	/**
 	 * A timeline named either by id (`main`) or by a link to its note
 	 * (`[[Main timeline]]`) comes back as the id, so fields like
 	 * `timeline-scope` accept both spellings. Anything else is returned as text.

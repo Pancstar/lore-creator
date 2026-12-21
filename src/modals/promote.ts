@@ -6,6 +6,7 @@ import { linkTo } from "../links";
 import { ConfirmModal } from "./confirm";
 import type { TypeDefinition } from "../types";
 import { applyLang } from "../i18n";
+import { asString } from "../frontmatter";
 
 type BodyMode = "keep" | "move";
 
@@ -158,8 +159,13 @@ export class PromoteModal extends Modal {
 		try {
 			const draftContent = await this.app.vault.read(this.draft);
 			const draftFrontmatter = this.app.metadataCache.getFileCache(this.draft)?.frontmatter;
-			const icon = typeof draftFrontmatter?.icon === "string" ? draftFrontmatter.icon : "";
-			const iconType = draftFrontmatter?.["icon-type"] === "lucide" ? "lucide" : "emoji";
+			// An icon the author chose travels along; the draft type's own default
+			// does not, so a promoted story looks like a story.
+			const draftIcon = typeof draftFrontmatter?.icon === "string" ? draftFrontmatter.icon.trim() : "";
+			const draftTypeIcon = this.plugin.types.byId(asString(draftFrontmatter?.type))?.icon ?? "";
+			const chosen = draftIcon !== "" && draftIcon !== draftTypeIcon;
+			const icon = chosen ? draftIcon : "";
+			const iconType = chosen && draftFrontmatter?.["icon-type"] === "lucide" ? "lucide" : "emoji";
 
 			await ensureFolder(this.app, folder);
 			const content = await buildNoteContent(this.app, this.plugin.settings.templatesFolder, {

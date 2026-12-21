@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countLabels, findAutoLabels, relabelNotes } from "../src/timeLabels";
+import { countLabels, findAutoLabels, labelQuestion, relabelNotes } from "../src/timeLabels";
 import { en, tr } from "../src/i18n";
 import { DEFAULT_TIME, Time } from "../src/universe";
 import { rescaleTime } from "../src/time";
@@ -166,5 +166,18 @@ describe("dayLabelTemplates (review)", () => {
 		const { dayLabelTemplates, LANGUAGES } = await import("../src/i18n");
 		expect(dayLabelTemplates()).toHaveLength(LANGUAGES.filter((language) => language !== "auto").length);
 		expect(dayLabelTemplates()).toEqual(expect.arrayContaining(TEMPLATES));
+	});
+});
+
+describe("labelQuestion", () => {
+	const t = (key: string, ...args: string[]) => `${key}(${args.join(",")})`;
+
+	it("counts the notes, and the archived versions apart", () => {
+		expect(labelQuestion({ notes: 2, archives: 0 }, t)).toBe("time.labels.body(2)");
+		expect(labelQuestion({ notes: 2, archives: 1 }, t)).toBe("time.labels.body(2) time.labels.archives(1)");
+	});
+
+	it("speaks of the archive alone when no note the author sees is affected", () => {
+		expect(labelQuestion({ notes: 0, archives: 3 }, t)).toBe("time.labels.bodyArchived(3)");
 	});
 });
