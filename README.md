@@ -32,7 +32,7 @@
 
 <br/><br/>
 
-> **Status — 1.1.0, stable.** Every feature below works and is covered by unit tests
+> **Status — 1.1.1, stable.** Every feature below works and is covered by unit tests
 > where it can be. The frontmatter schema stays backward compatible through 1.x
 > ([details](#️-how-notes-are-described)).
 

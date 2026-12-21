@@ -1,7 +1,7 @@
 {
 	"id": "lore-creator",
 	"name": "Lore Creator",
-	"version": "1.1.0",
+	"version": "1.1.1",
 	"minAppVersion": "1.13.0",
 	"description": "Design fictional universes: branching timelines, versioned story fragments, custom time systems and structured worldbuilding entities.",
 	"author": "PancstaR",

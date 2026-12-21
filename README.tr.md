@@ -32,7 +32,7 @@
 
 <br/><br/>
 
-> **Durum — 1.1.0, kararlı.** Aşağıdaki her özellik çalışıyor ve mümkün olan yerlerde
+> **Durum — 1.1.1, kararlı.** Aşağıdaki her özellik çalışıyor ve mümkün olan yerlerde
 > birim testleriyle korunuyor. Frontmatter şeması 1.x boyunca geriye uyumlu kalır
 > ([ayrıntı](#️-notlar-nasıl-tanımlanır)).
 
