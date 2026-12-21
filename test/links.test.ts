@@ -1,6 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { linkPath, linkTarget, linkTargets, linkTo } from "../src/links";
+import { linkPath, linkTarget, linkTargets, linkTo, versionOwnerTarget } from "../src/links";
 import { makeApp } from "./fakeApp";
+
+describe("versionOwnerTarget", () => {
+	it("reads a link or a bare name", () => {
+		expect(versionOwnerTarget("[[Mira]]")).toBe("Mira");
+		expect(versionOwnerTarget("[[Cast/Mira|Mira]]")).toBe("Cast/Mira");
+		expect(versionOwnerTarget("Mira.md")).toBe("Mira.md");
+	});
+
+	it("takes the first entry when the record was written as a list", () => {
+		expect(versionOwnerTarget(["[[Mira]]", "[[Tobin]]"])).toBe("Mira");
+	});
+
+	it("is empty when there is no record", () => {
+		expect(versionOwnerTarget(undefined)).toBe("");
+		expect(versionOwnerTarget("")).toBe("");
+		expect(versionOwnerTarget(3)).toBe("");
+	});
+});
 
 describe("linkPath", () => {
 	it("strips a heading", () => {

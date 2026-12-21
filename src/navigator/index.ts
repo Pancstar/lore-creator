@@ -4,6 +4,11 @@ import { resolveTargets } from "../links";
 import { Minimap, MinimapMode } from "./minimap";
 import { asString } from "../frontmatter";
 import { applyLang } from "../i18n";
+import { TapPreview } from "./tapPreview";
+
+interface Peeker {
+	attach(button: HTMLElement, target: TFile, open: (newTab: boolean) => void): void;
+}
 
 const BAR_CLASS = "plc-navbar";
 const MAP_CLASS = "plc-minimap";
@@ -23,12 +28,8 @@ export class Navigator {
 	}
 
 	removeAll() {
-		document.body.style.removeProperty(STATUS_BAR_OFFSET);
 		this.statusBarHeight = null;
-		for (const leaf of this.plugin.app.workspace.getLeavesOfType("markdown")) {
-			const view = leaf.view;
-			if (view instanceof MarkdownView) this.remove(view);
-		}
+		for (const view of this.markdownViews()) this.remove(view);
 	}
 
 	/**
@@ -39,17 +40,42 @@ export class Navigator {
 	private statusBarHeight: number | null = null;
 
 	syncStatusBarOffset() {
-		const statusBar = document.body.querySelector<HTMLElement>(".status-bar");
+		// The status bar lives only in the main window, beside the workspace.
+		const statusBar = this.plugin.app.workspace.containerEl.doc.querySelector<HTMLElement>(".status-bar");
 		const height = statusBar ? Math.round(statusBar.getBoundingClientRect().height) : 0;
-		// Called on every focus change; the style is only written when it moved.
+		// Called on every focus change; the styles are only written when it moved.
 		if (height === this.statusBarHeight) return;
 		this.statusBarHeight = height;
-		document.body.style.setProperty(STATUS_BAR_OFFSET, `${height}px`);
+		for (const view of this.markdownViews()) {
+			if (view.contentEl.hasClass(HOST_CLASS)) this.applyStatusBarOffset(view);
+		}
+	}
+
+	/**
+	 * The offset is set on each note that carries a bar, so it reaches notes in
+	 * every window: a popout has no status bar and keeps no offset.
+	 */
+	private applyStatusBarOffset(view: MarkdownView) {
+		const inMainWindow = view.contentEl.doc === this.plugin.app.workspace.containerEl.doc;
+		if (inMainWindow && this.statusBarHeight) {
+			view.contentEl.style.setProperty(STATUS_BAR_OFFSET, `${this.statusBarHeight}px`);
+		} else {
+			view.contentEl.style.removeProperty(STATUS_BAR_OFFSET);
+		}
+	}
+
+	private markdownViews(): MarkdownView[] {
+		const views: MarkdownView[] = [];
+		for (const leaf of this.plugin.app.workspace.getLeavesOfType("markdown")) {
+			if (leaf.view instanceof MarkdownView) views.push(leaf.view);
+		}
+		return views;
 	}
 
 	private remove(view: MarkdownView) {
 		view.contentEl.findAll(`.${BAR_CLASS}, .${MAP_CLASS}`).forEach((el) => el.remove());
 		view.contentEl.removeClass(HOST_CLASS);
+		view.contentEl.style.removeProperty(STATUS_BAR_OFFSET);
 	}
 
 	/** Files a note points at, in the order the author listed them. */
@@ -71,6 +97,7 @@ export class Navigator {
 		// back to the live version instead of offering next/prev from the past.
 		if (frontmatter?.["version-of"]) {
 			view.contentEl.addClass(HOST_CLASS);
+			this.applyStatusBarOffset(view);
 			this.buildArchiveBar(view.contentEl, file, frontmatter);
 			return;
 		}
@@ -82,6 +109,7 @@ export class Navigator {
 		const next = this.targets(file, "next");
 
 		view.contentEl.addClass(HOST_CLASS);
+		this.applyStatusBarOffset(view);
 
 		const mapEl = view.contentEl.createDiv({ cls: MAP_CLASS });
 		applyLang(mapEl);
@@ -89,19 +117,77 @@ export class Navigator {
 
 		const barEl = view.contentEl.createDiv({ cls: BAR_CLASS });
 		applyLang(barEl);
-		this.buildSide(barEl, file, mapEl, prev, "prev");
+		const peek = this.peeker(barEl, mapEl, file);
+		this.buildSide(barEl, prev, "prev", peek);
 		this.buildContext(barEl, frontmatter, timeline);
-		this.buildSide(barEl, file, mapEl, next, "next");
+		this.buildSide(barEl, next, "next", peek);
 		this.buildPin(barEl, mapEl, file);
 	}
 
-	private buildSide(
-		bar: HTMLElement,
-		file: TFile,
-		mapEl: HTMLElement,
-		targets: TFile[],
-		direction: "next" | "prev",
-	) {
+	/**
+	 * Previewing a destination on the map: a mouse does it on hover, a finger
+	 * with a first tap (see `TapPreview`). A touch preview ends with a second
+	 * tap, a tap on another destination, or a tap anywhere else.
+	 */
+	private peeker(bar: HTMLElement, mapEl: HTMLElement, file: TFile): Peeker {
+		const taps = new TapPreview<TFile>();
+		const doc = bar.doc;
+		let lastPointer = "";
+
+		const show = (target: TFile | null) => {
+			mapEl.toggleClass("is-peeking", target !== null);
+			this.syncMap(mapEl, file, target);
+		};
+		const markArmed = (button: HTMLElement | null) => {
+			bar.findAll(".plc-navbar-button.is-armed").forEach((el) => el.removeClass("is-armed"));
+			button?.addClass("is-armed");
+		};
+		// Added only while a touch preview is showing, and removed with it.
+		const onOutside = (event: PointerEvent) => {
+			// The bar may have been redrawn meanwhile; a stale one only lets go.
+			if (!bar.isConnected) {
+				doc.removeEventListener("pointerdown", onOutside, true);
+				return;
+			}
+			if (bar.contains(event.target as Node | null)) return;
+			drop();
+		};
+		const drop = () => {
+			doc.removeEventListener("pointerdown", onOutside, true);
+			if (!taps.reset()) return;
+			markArmed(null);
+			show(null);
+		};
+
+		return {
+			attach: (button, target, open) => {
+				button.addEventListener("pointerdown", (event) => {
+					lastPointer = event.pointerType;
+				});
+				button.addEventListener("pointerenter", (event) => {
+					if (event.pointerType !== "touch") show(target);
+				});
+				button.addEventListener("pointerleave", (event) => {
+					if (event.pointerType !== "touch") show(null);
+				});
+				button.addEventListener("click", (event) => {
+					const touch = lastPointer === "touch";
+					lastPointer = "";
+					const newTab = event.ctrlKey || event.metaKey;
+					if (touch && !newTab && taps.tap(target) === "preview") {
+						markArmed(button);
+						show(target);
+						doc.addEventListener("pointerdown", onOutside, true);
+						return;
+					}
+					drop();
+					open(newTab);
+				});
+			},
+		};
+	}
+
+	private buildSide(bar: HTMLElement, targets: TFile[], direction: "next" | "prev", peek: Peeker) {
 		const sideEl = bar.createDiv({ cls: `plc-navbar-side is-${direction}` });
 		if (targets.length === 0) {
 			// An empty `next` usually means the thread ends here, so nothing is
@@ -126,19 +212,9 @@ export class Navigator {
 				setIcon(arrow, "chevron-right");
 			}
 
-			button.addEventListener("click", (event) => {
-				const newTab = event.ctrlKey || event.metaKey;
+			// Hovering (or a first tap) previews the destination on the map before committing to it.
+			peek.attach(button, target, (newTab) => {
 				void this.plugin.app.workspace.getLeaf(newTab ? "tab" : false).openFile(target);
-			});
-
-			// Hovering previews the destination on the map before committing to it.
-			button.addEventListener("mouseenter", () => {
-				mapEl.addClass("is-peeking");
-				this.syncMap(mapEl, file, target);
-			});
-			button.addEventListener("mouseleave", () => {
-				mapEl.removeClass("is-peeking");
-				this.syncMap(mapEl, file, null);
 			});
 		}
 	}

@@ -32,9 +32,9 @@
 
 <br/><br/>
 
-> **Durum — 0.11.0, özellikler tamam.** Aşağıdaki her özellik çalışıyor ve
-> mümkün olan yerlerde birim testleriyle korunuyor. Frontmatter şeması 1.0'a kadar
-> değişebilir.
+> **Durum — 1.0.0, kararlı.** Aşağıdaki her özellik çalışıyor ve mümkün olan yerlerde
+> birim testleriyle korunuyor. Frontmatter şeması 1.x boyunca geriye uyumlu kalır
+> ([ayrıntı](#️-notlar-nasıl-tanımlanır)).
 
 </div>
 
@@ -322,7 +322,8 @@ değişir), sürümü ve zamandaki yeri (tıklayınca değiştirilir) — altın
 bağlandığını gösteren bir **çubuk**. Parçalar çoğu zaman birden fazla yere
 bağlanır, o yüzden her hedefin kendi düğmesi olur. Üzerine gelince hedef, tüm
 zaman çizgisini ya da sadece bir adım ötesini gösterebilen bir haritada belirir —
-harita sabitlenebilir.
+harita sabitlenebilir. Dokunmatik ekranda ilk dokunuş önizlemeyi gösterir, ikinci
+dokunuş oraya gider.
 
 <div align="center">
 
@@ -366,6 +367,14 @@ Her çeşidin bir çipi var; kapatılan çeşitler sayıya da girmez. Obsidian v
 bağlantıları okumayı bitirene kadar sahipsiz kontrolü bekler ve bunu söyler.
 
 </td></tr></table>
+
+<div align="center">
+
+<img src="docs/images/tr/export.png" alt="Dışa aktarma penceresi: biçim HTML kitap, bölümler türe göre, tüm türler ve zaman çizgileri, yarım kalanlar dahil, taslaklar hariç ve dosya adı" width="460" />
+
+<sub>📤 Dışa aktarma — biçimi, bölümleri ve neyin gireceğini sen seçersin</sub>
+
+</div>
 
 ### 📖 Eklenti içi rehber
 
@@ -474,6 +483,10 @@ flowchart LR
 ---
 
 ## 🏷️ Notlar nasıl tanımlanır
+
+> **1.0'dan itibaren kararlı.** 1.x sürümleri boyunca hiçbir alan silinmez, adı ya da
+> anlamı değişmez; yeni alanlar eklenebilir. Kırıcı bir değişiklik ancak 2.0'da,
+> notlarını taşıyan bir komutla gelir.
 
 <details open>
 <summary><b>Standart alanlar</b> — her lore notunda</summary>

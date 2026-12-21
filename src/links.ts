@@ -40,6 +40,15 @@ export function linkTargets(value: unknown): string[] {
 }
 
 /**
+ * The live note an archive's `version-of` record names. Every reader goes
+ * through here, so a record hand-written as a list means its first entry
+ * everywhere rather than "no owner" in some places.
+ */
+export function versionOwnerTarget(value: unknown): string {
+	return linkTargets(value)[0] ?? "";
+}
+
+/**
  * A `[[link]]` the plugin writes into a record (`version-of`, `promoted-to`…).
  * Obsidian picks the link text that names only this file (by default the
  * shortest one; the vault's link format setting may make it relative or

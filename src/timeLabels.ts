@@ -13,6 +13,8 @@ export interface AutoLabel {
 	precision: TimePrecision;
 	/** The day wording it was written with (`time.dayLabel` of its language). */
 	template: string;
+	/** An archived version (`version-of`): relabeled too, but counted apart. */
+	archived: boolean;
 	/** The label the plugin would write for `value` (by default the current one) under `next`. */
 	nextLabel(next: Time, value?: number): string;
 }
@@ -47,10 +49,20 @@ export function findAutoLabels(app: App, time: Time, templates: string[]): AutoL
 			value,
 			precision,
 			template,
+			archived: Boolean(frontmatter["version-of"]),
 			nextLabel: (next, at = value) => formatTime(at, next, precision, template),
 		});
 	}
 	return found;
+}
+
+/**
+ * How many labels sit on notes the author works with and how many on archived
+ * versions, so a question about "12 notes" does not surprise someone who sees 8.
+ */
+export function countLabels(labels: AutoLabel[]): { notes: number; archives: number } {
+	const archives = labels.filter((entry) => entry.archived).length;
+	return { notes: labels.length - archives, archives };
 }
 
 export interface RelabelResult {

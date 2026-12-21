@@ -252,7 +252,7 @@ export class TimeSystemModal extends Modal {
 		);
 		let relabel: AutoLabel[] = [];
 		if (labels.length > 0) {
-			const answer = await askRelabel(this.plugin, labels.length, true);
+			const answer = await askRelabel(this.plugin, labels, true);
 			if (answer === null || answer === "cancel") {
 				this.setBusy(false);
 				return;

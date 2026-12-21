@@ -167,6 +167,7 @@ export const en: Strings = {
 	"time.editor.saved": "Time system saved.",
 	"time.labels.title": "Update time labels too?",
 	"time.labels.body": "{0} notes carry a time label the plugin wrote, and it would read differently under the new time system. Labels you wrote yourself are never changed.",
+	"time.labels.archives": "Also {0} archived versions.",
 	"time.labels.do": "Update labels",
 	"time.labels.leave": "Leave labels",
 	"time.labels.done": "Time labels updated: {0}.",
@@ -421,7 +422,7 @@ export const en: Strings = {
 
 	"export.title": "Export the universe",
 	"export.desc":
-		"Builds one Markdown document from the sections you choose. Notes keep no privacy flag — what a reader sees is decided here.",
+		"Builds a document from the sections you choose, in the format you pick below. Notes keep no privacy flag — what a reader sees is decided here.",
 	"export.types": "Types",
 	"export.allTypes": "All types",
 	"export.timeline": "Timeline",
@@ -653,6 +654,7 @@ export const tr: Strings = {
 	"time.editor.saved": "Zaman sistemi kaydedildi.",
 	"time.labels.title": "Zaman etiketleri de yenilensin mi?",
 	"time.labels.body": "{0} notun zaman etiketini eklenti yazmış ve yeni zaman sisteminde farklı okunacak. Senin yazdığın etiketlere hiç dokunulmaz.",
+	"time.labels.archives": "Ayrıca arşivde {0} sürüm.",
 	"time.labels.do": "Etiketleri yenile",
 	"time.labels.leave": "Etiketlere dokunma",
 	"time.labels.done": "Yenilenen zaman etiketi: {0}.",
@@ -906,7 +908,7 @@ export const tr: Strings = {
 
 	"export.title": "Evreni dışa aktar",
 	"export.desc":
-		"Seçtiğin bölümlerden tek bir Markdown dosyası üretir. Notlarda gizlilik bayrağı yoktur — okuyucunun ne göreceği burada belirlenir.",
+		"Seçtiğin bölümlerden, aşağıda seçtiğin biçimde bir belge üretir. Notlarda gizlilik bayrağı yoktur — okuyucunun ne göreceği burada belirlenir.",
 	"export.types": "Türler",
 	"export.allTypes": "Tüm türler",
 	"export.timeline": "Zaman çizgisi",

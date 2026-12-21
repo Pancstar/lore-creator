@@ -32,8 +32,9 @@
 
 <br/><br/>
 
-> **Status — 0.11.0, feature complete.** Every feature below works and is covered by
-> unit tests where it can be. The frontmatter schema may still shift before 1.0.
+> **Status — 1.0.0, stable.** Every feature below works and is covered by unit tests
+> where it can be. The frontmatter schema stays backward compatible through 1.x
+> ([details](#️-how-notes-are-described)).
 
 </div>
 
@@ -318,7 +319,8 @@ cycle), version and its place in time (click to change it) — and a **bar**
 underneath showing where it leads. Fragments often lead to more than one place,
 so every destination gets its own button. Hover to preview the destination on a
 map that can show the whole timeline or just what is one step away — and can be
-pinned open.
+pinned open. On a touch screen the first tap shows the preview and the second
+goes there.
 
 <div align="center">
 
@@ -361,6 +363,14 @@ Each kind has a chip; switched-off kinds leave the count too. While Obsidian is
 still reading the vault's links, the orphan check waits and says so.
 
 </td></tr></table>
+
+<div align="center">
+
+<img src="docs/images/en/export.png" alt="The export dialog: format set to HTML book, chapters by type, all types and timelines, unfinished notes included, drafts left out, and the file name" width="460" />
+
+<sub>📤 Export — you pick the format, the chapters and what goes in</sub>
+
+</div>
 
 ### 📖 Built-in guide
 
@@ -470,6 +480,10 @@ flowchart LR
 ---
 
 ## 🏷️ How notes are described
+
+> **Stable from 1.0.** Through every 1.x release no field is removed or renamed and none
+> changes meaning; new fields may be added. A breaking change would come only in 2.0,
+> with a command that migrates your notes.
 
 <details open>
 <summary><b>Standard fields</b> — on every lore note</summary>

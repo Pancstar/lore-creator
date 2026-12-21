@@ -1,7 +1,7 @@
 import { App, Notice, PluginSettingTab, SettingDefinitionItem, debounce } from "obsidian";
 import type LorePlugin from "./main";
 import { DEFAULT_SETTINGS, LoreSettings } from "./settingsData";
-import type { Language } from "./i18n";
+import { applyLang, type Language } from "./i18n";
 import { SetupModal } from "./setup/wizard";
 import { openTimeSystemEditor } from "./modals/timeSystem";
 import { offerRelabel } from "./modals/relabel";
@@ -79,6 +79,8 @@ export class LoreSettingTab extends PluginSettingTab {
 
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		const t = (key: string, ...args: string[]) => this.plugin.i18n.t(key, ...args);
+		// Rebuilt whenever the tab is drawn, so the language is current here too.
+		applyLang(this.containerEl);
 
 		const items: SettingDefinitionItem[] = [
 			{

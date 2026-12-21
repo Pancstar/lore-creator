@@ -6,7 +6,7 @@ import { askOwner } from "./resolveOwner";
 import { LiveRefresh } from "./liveRefresh";
 import { enterSubmits } from "./enterSubmits";
 import { applyLang } from "../i18n";
-import { linkTargets } from "../links";
+import { versionOwnerTarget } from "../links";
 
 /**
  * Lists a note's versions and performs the file moves behind them. Every action
@@ -197,7 +197,7 @@ export class VersionMenuModal extends Modal {
 	/** Asks whose an old archive is and records the answer; null when backed out. */
 	private async askAndFix(archive: TFile, candidates: TFile[]): Promise<TFile | null> {
 		const t = (key: string, ...args: string[]) => this.plugin.i18n.t(key, ...args);
-		const target = linkTargets(this.app.metadataCache.getFileCache(archive)?.frontmatter?.["version-of"])[0] ?? "";
+		const target = versionOwnerTarget(this.app.metadataCache.getFileCache(archive)?.frontmatter?.["version-of"]);
 		const owner = await askOwner(this.app, {
 			title: t("owner.title"),
 			body: t("owner.archive.body", archive.path, target),

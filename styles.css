@@ -453,7 +453,8 @@ button.plc-badge {
 	gap: var(--size-2-1);
 }
 
-/* Touch: bigger targets, search on its own row, the map only when pinned. */
+/* Touch: bigger targets, search on its own row, the map only when pinned
+   or while a first tap previews a jump. */
 .is-mobile .plc-timeline-button {
 	padding: var(--size-4-2);
 }
@@ -462,7 +463,7 @@ button.plc-badge {
 	flex: 1 1 100%;
 }
 
-.is-mobile .plc-minimap:not(.is-pinned) {
+.is-mobile .plc-minimap:not(.is-pinned):not(.is-peeking) {
 	display: none;
 }
 
@@ -475,6 +476,12 @@ button.plc-badge {
 .is-phone.auto-full-screen .mod-root .view-content.plc-lore-note > .plc-banner {
 	margin-top: calc(var(--safe-area-inset-top, 0px) + var(--view-header-height, 0px) + var(--size-2-3));
 	margin-inline: var(--size-4-2);
+}
+
+/* The map sits over the view's top edge too: keep it under the header. */
+.is-phone.is-floating-nav .mod-root .view-content.plc-lore-note > .plc-minimap,
+.is-phone.auto-full-screen .mod-root .view-content.plc-lore-note > .plc-minimap {
+	top: calc(var(--safe-area-inset-top, 0px) + var(--view-header-height, 0px) + var(--size-2-3));
 }
 
 .is-phone.is-floating-nav .mod-root .view-content.plc-lore-note .markdown-reading-view > .markdown-preview-view,
@@ -580,6 +587,13 @@ button.plc-badge {
 @keyframes plc-pulse {
 	50% {
 		opacity: 0.55;
+	}
+}
+
+/* No blinking for readers who asked for less motion; the accent outline stays. */
+@media (prefers-reduced-motion: reduce) {
+	.plc-node.is-pulse {
+		animation: none;
 	}
 }
 
@@ -933,6 +947,12 @@ button.plc-badge-version:hover {
 
 .plc-navbar-button:hover {
 	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+/* Previewed by a first tap: a second tap on it goes there. */
+.plc-navbar-button.is-armed {
+	border-color: var(--interactive-accent);
 	color: var(--text-normal);
 }
 

@@ -1,7 +1,7 @@
 import { Notice } from "obsidian";
 import type LorePlugin from "../main";
 import { dayLabelTemplates } from "../i18n";
-import { AutoLabel, findAutoLabels, relabelNotes } from "../timeLabels";
+import { AutoLabel, countLabels, findAutoLabels, relabelNotes } from "../timeLabels";
 import type { Time } from "../universe";
 import { askChoice } from "./choice";
 
@@ -23,11 +23,18 @@ export function labelsToChange(
 export type RelabelAnswer = "relabel" | "leave" | "cancel";
 
 /** Asks whether the plugin's own labels follow the new time system. */
-export function askRelabel(plugin: LorePlugin, count: number, withCancel: boolean): Promise<RelabelAnswer | null> {
+export function askRelabel(
+	plugin: LorePlugin,
+	labels: AutoLabel[],
+	withCancel: boolean,
+): Promise<RelabelAnswer | null> {
 	const t = (key: string, ...args: string[]) => plugin.i18n.t(key, ...args);
+	// Archived versions are relabeled too, but named apart from the notes the author sees.
+	const { notes, archives } = countLabels(labels);
+	const body = t("time.labels.body", String(notes));
 	return askChoice<RelabelAnswer>(plugin.app, {
 		title: t("time.labels.title"),
-		body: t("time.labels.body", String(count)),
+		body: archives > 0 ? `${body} ${t("time.labels.archives", String(archives))}` : body,
 		buttons: [
 			...(withCancel ? [{ id: "cancel" as const, label: t("common.cancel") }] : []),
 			{ id: "leave", label: t("time.labels.leave") },
@@ -54,7 +61,7 @@ export async function runRelabel(plugin: LorePlugin, labels: AutoLabel[], after:
 export async function offerRelabel(plugin: LorePlugin, before: Time, after: Time): Promise<void> {
 	const labels = labelsToChange(plugin, before, after);
 	if (labels.length === 0) return;
-	if ((await askRelabel(plugin, labels.length, false)) !== "relabel") return;
+	if ((await askRelabel(plugin, labels, false)) !== "relabel") return;
 	const updated = await runRelabel(plugin, labels, after);
 	if (updated) new Notice(plugin.i18n.t("time.labels.done", String(updated)));
 }

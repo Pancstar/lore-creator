@@ -38,13 +38,20 @@ class ResolveOwnerModal extends Modal {
 		this.contentEl.addClass("plc-confirm");
 		this.contentEl.createEl("p", { text: this.options.body });
 
+		// A single candidate is offered as the answer (main button, focused, so
+		// Enter takes it); the author still confirms before the record is written.
+		const single = this.options.candidates.length === 1;
 		for (const candidate of this.options.candidates) {
-			new Setting(this.contentEl).setName(candidate.path).addButton((button) =>
+			new Setting(this.contentEl).setName(candidate.path).addButton((button) => {
 				button.setButtonText(this.options.chooseLabel).onClick(() => {
 					this.chosen = candidate;
 					this.close();
-				}),
-			);
+				});
+				if (single) {
+					button.setCta();
+					window.setTimeout(() => button.buttonEl.focus(), 0);
+				}
+			});
 		}
 
 		new Setting(this.contentEl).addButton((button) =>

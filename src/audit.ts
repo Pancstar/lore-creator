@@ -1,5 +1,5 @@
 import { App, TFile, normalizePath } from "obsidian";
-import { isAmbiguousLink, linkTargets, sharedBasenames } from "./links";
+import { isAmbiguousLink, linkTargets, sharedBasenames, versionOwnerTarget } from "./links";
 import { TimelineModel } from "./timeline/model";
 import { asNumberOrNull, asString } from "./frontmatter";
 import { loreFiles } from "./scope";
@@ -165,7 +165,7 @@ export class Audit {
 
 		for (const file of files) {
 			const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter;
-			const target = linkTargets(frontmatter?.["version-of"])[0];
+			const target = versionOwnerTarget(frontmatter?.["version-of"]);
 			if (target && ambiguous(target)) issues.push({ kind: "ambiguous-link", file, detail: target });
 		}
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findAutoLabels, relabelNotes } from "../src/timeLabels";
+import { countLabels, findAutoLabels, relabelNotes } from "../src/timeLabels";
 import { en, tr } from "../src/i18n";
 import { DEFAULT_TIME, Time } from "../src/universe";
 import { rescaleTime } from "../src/time";
@@ -27,6 +27,17 @@ describe("findAutoLabels", () => {
 			"Oto.md",
 			"Year.md",
 		]);
+	});
+
+	it("counts archived versions apart from the notes the author sees", () => {
+		const { app } = makeApp({
+			...notes(),
+			"Versions/Year v1.md": { time: 7, "time-label": "Xen cycle 7", "version-of": "[[Year]]" },
+		});
+		const found = findAutoLabels(app, before, TEMPLATES);
+		expect(found.find((entry) => entry.file.path === "Versions/Year v1.md")?.archived).toBe(true);
+		expect(found.find((entry) => entry.file.path === "Year.md")?.archived).toBe(false);
+		expect(countLabels(found)).toEqual({ notes: 3, archives: 1 });
 	});
 
 	it("rewrites them for the new system in the language they were written in, leaving the rest", async () => {

@@ -69,6 +69,7 @@ export default class LorePlugin extends Plugin {
 		this.banner = new Banner(this);
 		this.navigator = new Navigator(this);
 		this.applyLanguage();
+		this.viewLanguage = this.i18n.current;
 
 		for (const definition of VIEW_DEFINITIONS) {
 			this.registerView(definition.type, (leaf) => definition.create(leaf, this));
@@ -368,12 +369,24 @@ export default class LorePlugin extends Plugin {
 		this.i18n.setLanguage(this.settings.language, getLanguage() || "en");
 	}
 
+	/** The language the open views' tab titles were last written in. */
+	private viewLanguage = "";
+
 	private refreshViews() {
+		const languageChanged = this.viewLanguage !== this.i18n.current;
+		this.viewLanguage = this.i18n.current;
 		for (const definition of VIEW_DEFINITIONS) {
 			for (const leaf of this.app.workspace.getLeavesOfType(definition.type)) {
 				const view = leaf.view;
 				// The language may just have changed: keep CSS case rules in step.
 				applyLang(view.containerEl);
+				// Obsidian only rewrites a tab's title when its view state is set;
+				// handing the view its own state back keeps it, and its place, as is.
+				if (languageChanged) {
+					void leaf.setViewState(leaf.getViewState());
+					// The title above the view is written once, when the view loads.
+					view.containerEl.querySelector(".view-header-title")?.setText(view.getDisplayText());
+				}
 				if (view instanceof GuideView) {
 					view.refresh();
 				} else if (

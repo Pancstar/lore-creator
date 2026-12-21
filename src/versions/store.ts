@@ -1,5 +1,5 @@
 import { App, TFile, normalizePath } from "obsidian";
-import { isAmbiguousLink, linkCandidates, linkTarget, recordLink, sharedBasenames } from "../links";
+import { isAmbiguousLink, linkCandidates, recordLink, sharedBasenames, versionOwnerTarget } from "../links";
 import { asString } from "../frontmatter";
 import { isTemplate, loreFiles } from "../scope";
 
@@ -85,7 +85,7 @@ export class VersionStore {
 	/** The live note an archived version belongs to. */
 	activeFileFor(file: TFile): TFile | null {
 		const frontmatter = this.frontmatter(file);
-		const target = linkTarget(frontmatter["version-of"]);
+		const target = versionOwnerTarget(frontmatter["version-of"]);
 		if (!target) return file;
 		return this.app.metadataCache.getFirstLinkpathDest(target, file.path);
 	}
@@ -97,7 +97,7 @@ export class VersionStore {
 	 * Empty when the record names exactly one note.
 	 */
 	ownerCandidates(archive: TFile): TFile[] {
-		const target = linkTarget(this.frontmatter(archive)["version-of"]);
+		const target = versionOwnerTarget(this.frontmatter(archive)["version-of"]);
 		if (!target || !isAmbiguousLink(this.app, target)) return [];
 		return linkCandidates(this.app, target).filter((file) => !isTemplate(file) && !this.isArchived(file));
 	}
@@ -111,7 +111,7 @@ export class VersionStore {
 		const wanted = name.toLowerCase();
 		const shared = sharedBasenames(this.app);
 		return loreFiles(this.app).filter((file) => {
-			const target = linkTarget(this.frontmatter(file)["version-of"]);
+			const target = versionOwnerTarget(this.frontmatter(file)["version-of"]);
 			return target.toLowerCase() === wanted && isAmbiguousLink(this.app, target, shared);
 		});
 	}
@@ -139,7 +139,7 @@ export class VersionStore {
 
 		const index = new Map<string, TFile[]>();
 		for (const file of loreFiles(this.app)) {
-			const target = linkTarget(this.frontmatter(file)["version-of"]);
+			const target = versionOwnerTarget(this.frontmatter(file)["version-of"]);
 			if (!target) continue;
 			const activePath = this.app.metadataCache.getFirstLinkpathDest(target, file.path)?.path;
 			if (!activePath) continue;
